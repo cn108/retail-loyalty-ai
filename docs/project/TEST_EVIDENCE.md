@@ -1036,6 +1036,11 @@ the way CI runs: `retail_loyalty_tests` dropped and recreated empty, then the fu
 run twice, each time with 164 tests passing (109 domain, 12 infrastructure, 3 architecture, 40
 integration).
 
+CI then passed on commit `e4ad958`: run
+[49169745776](https://github.com/cn108/retail-loyalty-ai/actions/runs/49169745776), with the
+server build and tests, web build and tests, and secret scan all green. The W6 commit `25b9931`
+also passed ([run 49168042872](https://github.com/cn108/retail-loyalty-ai/actions/runs/49168042872)).
+
 The browser runs also left three identical 0.10 offers on the porridge, and the potential group
 added them to 0.30. Two offers that do not stack cannot both be used, so the group now keeps
 the best offer per product: one porridge line at 0.10 and a total of 0.10. The API test asserts

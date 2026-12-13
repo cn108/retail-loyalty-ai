@@ -74,8 +74,24 @@ Statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `PASSED
 | T5.8 | Unit tests with fixed datasets and edge cases | PASSED | `ReplenishmentCalculatorTests`; 92 domain tests in total |
 | T5.9 | Customer correction of a predicted quantity or date | NOT_STARTED | KI-17 |
 
+## Slice 6 — promotions and savings (W6, in review)
+
+| Task | Objective | Status | Evidence |
+|---|---|---|---|
+| T6.1 | Promotion lifecycle, dates and typed validation | PASSED | `Promotion` state machine; creation refuses a bad window, discount, quantity, currency or empty product set; 17 domain tests |
+| T6.2 | Retailer promotion create, edit, activate, pause, expire, archive | PASSED | 5 admin routes; `/admin/promotions` page; audit events for each change |
+| T6.3 | Product scope eligibility | PASSED | Product links stored in `promotion_products`; an offer covers only listed canonical products. Store scope is W7 |
+| T6.4 | Customer eligibility evaluation | PASSED | `PromotionPricing.Quote` with reason codes; member-only, minimum quantity and window rules; integration test |
+| T6.5 | Offer ranking by affinity, preference, unit price and validity | IN_PROGRESS — the customer list orders by potential saving, then title. No affinity or preference weighting yet |
+| T6.6 | Reference price selection and currency handling | PASSED | Listed price for potential, last paid price for observed, highest listing for realised demo; decimal with an ISO 4217 code |
+| T6.7 | Unit-price normalisation | PASSED | A saving needs matching units; the reader checks the listing unit against the canonical unit |
+| T6.8 | Potential, observed and realised demo savings kept apart | PASSED | Three groups in `SavingsSummaryView`; `SavingsCalculator` returns null when a saving cannot be defended; no combined total |
+| T6.9 | Promotion events for simulated analytics | NOT_STARTED | REQ-RET-004, a Should item for W9 |
+| T6.10 | Tests for expired, overlapping, ineligible, capped and invalid promotions | PASSED | 17 domain tests and 7 API tests cover expired, paused, scheduled, over-large discount, minimum quantity, member-only, tenant refusal and anti-forgery |
+| T6.11 | Retailer preview of an offer as the customer sees it | NOT_STARTED | W9 retailer tools |
+
 ## Backlog (not started)
 
-T6.x promotions and savings · T7.x availability ·
+T9.x retailer preview and promotion analytics · T7.x availability ·
 T8.x assistant · T9.x full journeys · T10.x QA, security, accessibility ·
 T11.x deployment and handover. Each will be broken down when its phase starts.

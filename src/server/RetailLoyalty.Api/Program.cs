@@ -13,6 +13,7 @@ using RetailLoyalty.Application.Catalogue;
 using RetailLoyalty.Application.Connectors;
 using RetailLoyalty.Application.Customers;
 using RetailLoyalty.Application.Insights;
+using RetailLoyalty.Application.Promotions;
 using RetailLoyalty.Application.Purchases;
 using RetailLoyalty.Application.Retailers;
 using RetailLoyalty.Domain.Identity;
@@ -52,6 +53,14 @@ builder.Services.AddScoped<GetRepeatPurchasesQuery>();
 builder.Services.AddScoped<GetReplenishmentQuery>();
 builder.Services.AddScoped<DismissInsightCommand>();
 builder.Services.AddScoped<RestoreInsightCommand>();
+builder.Services.AddScoped<GetOffersQuery>();
+builder.Services.AddScoped<GetOfferQuery>();
+builder.Services.AddScoped<GetSavingsSummaryQuery>();
+builder.Services.AddScoped<GetRetailerPromotionsQuery>();
+builder.Services.AddScoped<GetRetailerPromotionQuery>();
+builder.Services.AddScoped<CreatePromotionCommand>();
+builder.Services.AddScoped<UpdatePromotionCommand>();
+builder.Services.AddScoped<ChangePromotionStatusCommand>();
 
 // Enums travel as names, so a client reads "RefreshRequired" and not 3.
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -62,6 +71,7 @@ builder.Services.AddSimulatedRetailerConnectors();
 builder.Services.AddCatalogue();
 builder.Services.AddPurchases();
 builder.Services.AddInsights();
+builder.Services.AddPromotions();
 var identityBuilder = builder.Services.AddIdentityAndStores();
 identityBuilder.AddSignInManager().AddDefaultTokenProviders();
 
@@ -200,6 +210,7 @@ app.MapConnectorEndpoints();
 app.MapCatalogueEndpoints();
 app.MapPurchaseEndpoints();
 app.MapInsightEndpoints();
+app.MapPromotionEndpoints();
 
 app.MapGet("/", () => Results.Ok(new
 {

@@ -16,7 +16,7 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213205922_Slice5Insights";
+    public override string LastMigrationId => "20261213212923_Slice6Promotions";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -473,6 +473,94 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("insight_dismissals");
             });
 
+        modelBuilder.Entity("RetailLoyalty.Domain.Promotions.Promotion", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<string>("DiscountType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<decimal>("DiscountValue")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)");
+
+                b.Property<DateTimeOffset>("EndsAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<bool>("MemberOnly")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("MinimumQuantity")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("RetailerId")
+                    .HasColumnType("uuid");
+
+                b.Property<bool>("Stackable")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset>("StartsAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Terms")
+                    .IsRequired()
+                    .HasMaxLength(400)
+                    .HasColumnType("character varying(400)");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<DateTimeOffset>("UpdatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RetailerId", "EndsAt");
+
+                b.ToTable("promotions");
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Promotions.PromotionProduct", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CanonicalProductId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("PromotionId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CanonicalProductId");
+
+                b.HasIndex("PromotionId", "CanonicalProductId")
+                    .IsUnique();
+
+                b.ToTable("promotion_products");
+            });
+
         modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatch", b =>
             {
                 b.Property<Guid>("Id")
@@ -856,6 +944,21 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("RetailLoyalty.Domain.Promotions.PromotionProduct", b =>
+            {
+                b.HasOne("RetailLoyalty.Domain.Catalogue.CanonicalProduct", null)
+                    .WithMany()
+                    .HasForeignKey("CanonicalProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("RetailLoyalty.Domain.Promotions.Promotion", null)
+                    .WithMany("Products")
+                    .HasForeignKey("PromotionId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatchIssue", b =>
             {
                 b.HasOne("RetailLoyalty.Domain.Purchases.ImportBatch", null)
@@ -900,6 +1003,11 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("RetailerId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Promotions.Promotion", b =>
+            {
+                b.Navigation("Products");
             });
 
         modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatch", b =>

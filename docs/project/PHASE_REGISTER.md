@@ -10,8 +10,8 @@ approved change request.
 | W2 Identity, profile and web shell | 8 | ACCEPTED | G2 Secure application shell | ACCEPTED | None (G1 still `BLOCKED`) |
 | W3 Retailer simulator and catalogue | 8 | ACCEPTED | G3 Simulator and catalogue | ACCEPTED | None. The owner accepted on 13 December 2026 with REQ-DAT-004 at 12 canonical products; the 40-product target is carried as KI-13 into W9 |
 | W4 Purchase history and ingestion | 9 | ACCEPTED | G4 Reliable purchase ingestion | ACCEPTED | None. The owner accepted on 13 December 2026. The demo reset/reseed control (T4.7, KI-16) moves to W11 and the retailer filter in the page is a W9 UI follow-up |
-| W5 Purchase intelligence and replenishment | 10 | IN_REVIEW | G5 Explainable insights | IN_REVIEW | Engine, API, page, dismissal and tests have evidence. Customer correction of a predicted date is not built (T5.9, KI-17). Owner acceptance pending |
-| W6 Promotions and savings engine | 10 | NOT_STARTED | G6 Correct offer logic | NOT_REACHED | — |
+| W5 Purchase intelligence and replenishment | 10 | ACCEPTED | G5 Explainable insights | ACCEPTED | None. The owner accepted on 13 December 2026. Customer correction of a predicted date stays open as T5.9 (KI-17) for W9 |
+| W6 Promotions and savings engine | 10 | IN_REVIEW | G6 Correct offer logic | IN_REVIEW | Lifecycle, eligibility, savings and tests have evidence. Offer ranking by affinity (T6.5), promotion analytics (T6.9) and a retailer preview (T6.11) are open. Owner acceptance pending |
 | W7 Availability and store inventory | 8 | NOT_STARTED | G7 Honest availability | NOT_REACHED | — |
 | W8 AI shopping assistant | 9 | NOT_STARTED | G8 Grounded assistant | NOT_REACHED | — |
 | W9 Complete customer and retailer experiences | 10 | NOT_STARTED | G9 Integrated application | NOT_REACHED | — |
@@ -72,7 +72,25 @@ approved change request.
   technical test result. G1 was `BLOCKED` here (no commit, no remote, CI never
   run); it moved to `PASSED` on 13 December 2026 after the push and the green run.
 
-**G5 — evidence, 13 December 2026**
+**G6 — evidence, 13 December 2026**
+- Server-side eligibility in `PromotionPricing.Quote`: window, product scope, minimum quantity,
+  simulated membership and the price limit, with one reason code per rule.
+- Lifecycle in `Promotion`: draft, scheduled, active, paused, expired and archived, with a
+  forbidden transition refused (`409`).
+- No negative price: a discount above the listed price refuses the offer instead of clamping.
+  A percentage discount rounds half away from zero at two decimals (D-021).
+- Savings are three separate groups with fixed, named reference bases. A saving is omitted
+  when units differ, the reference price is missing or the comparison price is not lower.
+- Customer offers show terms, expiry, both prices and their eligibility reasons; the retailer
+  page keeps the tenant rule and every change is audited.
+- 17 domain tests and 7 API tests; 1 browser test; migration `Slice6Promotions` applied;
+  build 0 warnings; 164 server tests and 14 browser tests pass.
+- Not built: offer ranking by affinity (T6.5), promotion analytics events (T6.9) and a retailer
+  preview of the customer view (T6.11).
+- Screenshots: `docs/qa/screenshots/w6-promotions-desktop-1366.png`,
+  `w6-offers-desktop-1366.png`.
+
+**G5 — ACCEPTED, 13 December 2026**
 - Deterministic calculator with a fixed window, median gap, median deviation, confidence bands
   and reason codes; calculation version `replenishment-1.0.0` returned with every result.
 - 12 domain tests use fixed datasets with hand-written expected values: weekly, uneven, monthly,
@@ -85,7 +103,10 @@ approved change request.
 - 4 API integration tests and 1 browser test; the page values match the API.
 - Migration `Slice5Insights` applied; build 0 warnings; 140 server tests and 12 browser tests pass.
 - Not built: customer correction of a predicted date (T5.9, KI-17).
+- The demo history buys apple juice once, so the sparse-data state is on screen (D-020).
 - Screenshot: `docs/qa/screenshots/w5-insights-desktop-1366.png`.
+- CI run 49164960874 passed on the committed W5 work.
+- **G5 accepted, 13 December 2026.** The product owner wrote "I accept gate G5".
 
 **G3 — ACCEPTED, 13 December 2026**
 - Evidence: three deterministic simulated connectors, connection lifecycle and run history,

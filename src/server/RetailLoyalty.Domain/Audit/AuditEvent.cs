@@ -77,4 +77,10 @@ public static class AuditActions
     public const string SignedOut = "auth.sign-out";
     public const string Registered = "auth.registered";
     public const string AccessDenied = "security.access-denied";
+    public const string PromotionCreated = "promotion.created";
+    public const string PromotionUpdated = "promotion.updated";
+    public const string PromotionActivated = "promotion.activated";
+    public const string PromotionPaused = "promotion.paused";
+    public const string PromotionExpired = "promotion.expired";
+    public const string PromotionArchived = "promotion.archived";
 }

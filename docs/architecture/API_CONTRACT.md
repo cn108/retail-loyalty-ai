@@ -46,14 +46,23 @@
 | GET | `/api/v1/insights/replenishment` | Customer | One prediction per product with status, confidence, predicted window, reason codes, calculation version and the dismissed flag. Too little history returns `InsufficientHistory` and null dates |
 | POST | `/api/v1/insights/{canonicalProductId}/dismiss` | Customer | Hides the suggestion for a product the caller has bought. Returns `204`. A product not in the caller's history returns `404` |
 | DELETE | `/api/v1/insights/{canonicalProductId}/dismiss` | Customer | Brings a hidden suggestion back. Returns `204` |
+| GET | `/api/v1/offers` | Customer | Eligible simulated offers for products the caller bought: terms, expiry, listed price, offer price and potential saving |
+| GET | `/api/v1/offers/savings` | Customer | The three savings measures as separate groups: potential, observed and realised demo, each with its lines and basis. No combined total |
+| GET | `/api/v1/offers/{promotionId}` | Customer | One offer with every eligibility reason. A promotion that covers none of the caller's purchases returns `404` |
+| GET | `/api/v1/admin/retailer/{retailerId}/promotions` | Retailer admin | Own tenant only: promotions with their effective status and counts by state |
+| GET | `/api/v1/admin/retailer/{retailerId}/promotions/{promotionId}` | Retailer admin | One promotion in the caller's tenant; another tenant returns `403` |
+| POST | `/api/v1/admin/retailer/{retailerId}/promotions` | Retailer admin | Creates a draft promotion. A bad window, discount, quantity, currency or empty product set returns `400` |
+| PUT | `/api/v1/admin/retailer/{retailerId}/promotions/{promotionId}` | Retailer admin | Edits a promotion that has not ended |
+| POST | `/api/v1/admin/retailer/{retailerId}/promotions/{promotionId}/status` | Retailer admin | Body `{ "action": "Activate" }` (or `Pause`, `Expire`, `Archive`). An action the state forbids returns `409` |
 
 Refusal responses are `application/problem+json` and carry `X-Correlation-ID`.
 The API answers 401 for an anonymous protected call and 403 for a role or tenant
 refusal, because the identity cookie handler is configured not to redirect.
 
 Responses observed on 13 December 2026: `/health/live` → `200`,
-`/health/ready` → `200 Healthy`, `/openapi/v1.json` → `200` with 21 business and
-profile paths (5 operations in the insights group). ASP.NET Core does not describe `MapHealthChecks` endpoints, so the
+`/health/ready` → `200 Healthy`, `/openapi/v1.json` → `200` with 27 business and
+profile paths (5 operations in the insights group and 8 in the offers and
+promotions groups). ASP.NET Core does not describe `MapHealthChecks` endpoints, so the
 health routes are documented here instead.
 
 A connector refresh that the demo control forces to fail returns `200` with state
@@ -72,11 +81,11 @@ Connector enums use names in JSON (`"RefreshRequired"`, `"Succeeded"`), not numb
 | Catalogue | `GET /api/v1/products`, `/products/{id}`, `/products/{id}/listings` | Customer/admin |
 | Purchases | `GET /api/v1/purchases`, `/purchases/{id}`, `POST /api/v1/demo/imports` | Customer (import restricted) |
 | Insights | Implemented: `GET /api/v1/insights/summary`, `/repeat-purchases`, `/replenishment`, `POST` and `DELETE /api/v1/insights/{id}/dismiss` | Customer |
-| Offers | `GET /api/v1/offers`, `/offers/{id}`, `/offers/{id}/eligibility` | Customer |
+| Offers | Implemented: `GET /api/v1/offers`, `/offers/{id}`, `/offers/savings` | Customer |
 | Availability | `GET /api/v1/products/{id}/availability?storeId=` | Customer |
 | Shopping lists | `GET/POST /api/v1/shopping-lists`, item CRUD | Customer |
 | Assistant | `POST /api/v1/assistant/conversations`, `/.../{id}/messages` | Customer |
-| Retailer admin | `/api/v1/admin/retailer/{catalogue,promotions,inventory,analytics}` | RetailerAdmin, tenant-scoped |
+| Retailer admin | Implemented: `catalogue` and `promotions`; `inventory` and `analytics` are W7 and W9 | RetailerAdmin, tenant-scoped |
 | Platform admin | `/api/v1/platform/{retailers,connectors,demo/reset}` | PlatformAdmin |
 
 Route names may change only through an ADR or a recorded decision.

@@ -925,3 +925,97 @@ $ curl /openapi/v1.json → 21 paths, including the 5 insight operations
 - No customer correction of a predicted quantity or date (T5.9, KI-17).
 - The 120-day window is not configurable from settings or a request (KI-18).
 - The demo has only one sparse product, so the rule shows one card and no more.
+
+## 13 December 2026 — W6: promotions and savings
+
+Scope: promotion lifecycle and validation, tenant-scoped management, server-side
+eligibility, offers with terms and expiry, and three separate savings measures.
+
+### Migration
+
+```
+$ dotnet ef migrations add Slice6Promotions ...
+Done.
+$ dotnet ef database update ...
+Applying migration '20261213212923_Slice6Promotions'.
+Done.
+```
+
+Creates `promotions` and `promotion_products`.
+
+### Build and tests
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded. 0 Warning(s) 0 Error(s)
+
+$ dotnet test RetailLoyalty.sln
+Passed! - Failed: 0, Passed: 109, Total: 109 - RetailLoyalty.Domain.Tests
+Passed! - Failed: 0, Passed: 12,  Total: 12  - RetailLoyalty.Infrastructure.Tests
+Passed! - Failed: 0, Passed: 3,   Total: 3   - RetailLoyalty.Architecture.Tests
+Passed! - Failed: 0, Passed: 40,  Total: 40  - RetailLoyalty.Api.IntegrationTests
+```
+
+164 tests pass. The 17 new domain tests cover:
+
+- A new promotion is a draft, links its products and does not cover other products.
+- Creation refuses an end before a start, a zero or 3-decimal discount, a percentage over
+  100, a minimum quantity of 0, an empty title, no products and a lower-case currency.
+- Activation before the start schedules the promotion, and it reads as active after the start.
+- Pausing a draft, re-activating an expired promotion and archiving a live one are refused.
+- A stored active promotion reads as expired after its end.
+- A fixed discount gives the offer price; 10% of 2.15 rounds to 0.22 and leaves 1.93.
+- A 5.00 discount on a 2.15 price is refused, not clamped, and carries no offer price.
+- An expired promotion is not eligible; a minimum quantity of 2 fails for one pack.
+- A member-only offer needs the simulated membership.
+- The same quote is produced on every call.
+- Potential, observed and realised savings are separate, and a saving is omitted when units
+  differ, the reference price is zero, or the comparison price is not lower.
+- 1.155 rounds to 1.16, and a bad quantity, currency or basis is refused.
+
+The 7 API tests cover, through the real API and PostgreSQL:
+
+- Northgate admin creates a draft, activates it, and the customer sees the offer with terms,
+  expiry, a 0.20 saving and reason text; the detail route matches the list.
+- The savings response has the three groups, each total equals its lines, and the separation
+  note is present; the potential group contains the 0.20 line.
+- Edit changes the title and discount, and pause removes the offer from the customer list while
+  the detail route reports `Paused` and no saving.
+- A promotion with a future start reads `Scheduled`, is absent from the list and its detail
+  reports `NotStarted`.
+- A 50.00 discount on a 2.15 price is ineligible with `DiscountExceedsPrice`, no saving and a
+  price that is still zero or more.
+- A Larkspur admin is refused the Northgate list, detail and create; a customer is refused the
+  admin route; a missing id returns 404.
+- A bad window returns 400 and a write without the anti-forgery token returns 400.
+
+### Web build and browser suite
+
+```
+$ npm run build
+Application bundle generation complete.
+
+$ npm run test:e2e
+14 passed (21.7s)
+```
+
+The new browser check creates a 0.10 fixed offer as the Northgate admin, activates it, sees the
+notification and the `Active` badge, then signs in as the customer, finds the offer with
+"Save £0.10", and reads the three savings groups and the separation note.
+
+Screenshots: `docs/qa/screenshots/w6-promotions-desktop-1366.png` (form, notification, the
+active offer) and `w6-offers-desktop-1366.png` (potential £0.10, observed £0.00, realised demo
+£0.25, live offer with terms and reasons).
+
+### API
+
+```
+$ curl /openapi/v1.json → 27 paths, including 6 offers and promotions paths
+```
+
+### Not done
+
+- Offer ranking by affinity or preference (T6.5). The list is ordered by potential saving.
+- Promotion impression, click and redemption events (T6.9, REQ-RET-004, a Should item).
+- A retailer preview of the customer view (T6.11).
+- Store-level promotion scope, which arrives with W7 inventory.

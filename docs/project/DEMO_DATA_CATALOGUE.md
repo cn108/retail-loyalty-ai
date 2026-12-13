@@ -78,6 +78,17 @@ care, with retailer listings. Include:
 - Products with and without a reliable GTIN.
 - Recurring, irregular and insufficient-history purchase patterns.
 
+## Promotions (W6, created through the admin page)
+
+Promotions are not seeded. A retailer administrator creates them on `/admin/promotions` from
+the retailer's own catalogue, then activates them. The browser suite creates one 0.10 fixed
+offer on the porridge each run, so the development database holds live offers after a browser
+run. Each promotion stores its title, terms, discount, window, product links and state, and
+every change records an audit event.
+
+The customer sees only eligible offers, with terms, expiry, both prices and the reason codes.
+The savings panel always shows three separate groups: potential, observed and realised demo.
+
 ## Promotions (planned coverage)
 
 Active, scheduled, expired, paused, ineligible for the persona, stacked,

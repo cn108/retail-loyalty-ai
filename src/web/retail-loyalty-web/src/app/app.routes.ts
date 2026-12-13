@@ -45,6 +45,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/customer/insights-page').then((module) => module.InsightsPage),
       },
+      {
+        path: 'offers',
+        title: 'Offers | Retail Loyalty Intelligence Platform',
+        loadComponent: () =>
+          import('./features/customer/offers-page').then((module) => module.OffersPage),
+      },
     ],
   },
   {
@@ -72,6 +78,12 @@ export const routes: Routes = [
         title: 'Catalogue | Retail Loyalty Intelligence Platform',
         loadComponent: () =>
           import('./features/admin/catalogue-page').then((module) => module.CataloguePage),
+      },
+      {
+        path: 'promotions',
+        title: 'Promotions | Retail Loyalty Intelligence Platform',
+        loadComponent: () =>
+          import('./features/admin/promotions-page').then((module) => module.PromotionsPage),
       },
       {
         path: 'catalogue/products/:productId',

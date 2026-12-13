@@ -40,6 +40,15 @@ import { BrandHeader } from './brand-header';
               Insights
             </a>
           </li>
+          <li>
+            <a
+              routerLink="/app/offers"
+              routerLinkActive="border-brand-600 font-medium text-ink-950"
+              class="inline-block border-b-2 border-transparent py-3 text-ink-600"
+            >
+              Offers
+            </a>
+          </li>
         </ul>
       </nav>
     </div>

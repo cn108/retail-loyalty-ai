@@ -11,6 +11,7 @@ using RetailLoyalty.Infrastructure.Customers;
 using RetailLoyalty.Infrastructure.Insights;
 using RetailLoyalty.Infrastructure.Persistence;
 using RetailLoyalty.Infrastructure.Persistence.Identity;
+using RetailLoyalty.Infrastructure.Promotions;
 using RetailLoyalty.Infrastructure.Purchases;
 using RetailLoyalty.Infrastructure.Retailers;
 
@@ -91,6 +92,20 @@ public static class DependencyInjection
 
         services.AddScoped<IInsightReader, InsightReader>();
         services.AddScoped<IInsightDismissalStore, InsightDismissalStore>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers promotion storage for retailer admins and the offer and savings
+    /// reader for customers. Eligibility and money arithmetic are domain rules.
+    /// </summary>
+    public static IServiceCollection AddPromotions(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<IPromotionStore, PromotionStore>();
+        services.AddScoped<IOfferReader, OfferReader>();
 
         return services;
     }

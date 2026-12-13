@@ -1,5 +1,6 @@
 using RetailLoyalty.Application.Common;
 using RetailLoyalty.Domain.Connectors;
+using RetailLoyalty.Domain.Promotions;
 
 namespace RetailLoyalty.Api.Middleware;
 
@@ -33,6 +34,22 @@ public sealed class ExceptionMappingMiddleware(RequestDelegate next)
                 context,
                 StatusCodes.Status409Conflict,
                 "Connector state does not allow this action.",
+                exception.Message);
+        }
+        catch (InvalidPromotionStateException exception)
+        {
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status409Conflict,
+                "Promotion state does not allow this action.",
+                exception.Message);
+        }
+        catch (ArgumentException exception)
+        {
+            await WriteProblemAsync(
+                context,
+                StatusCodes.Status400BadRequest,
+                "Request not valid.",
                 exception.Message);
         }
     }

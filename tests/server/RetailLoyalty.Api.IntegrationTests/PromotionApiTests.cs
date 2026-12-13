@@ -24,7 +24,7 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
     public async Task A_retailer_creates_and_activates_an_offer_the_customer_can_read()
     {
         await factory.EnsureDatabaseAsync();
-        await ImportNorthgateCatalogueAsync();
+        await ImportCataloguesAsync();
         var productId = await PorridgeProductIdAsync();
 
         using var admin = await SignInAsync(factory, DemoDataSeeder.NorthgateAdminEmail);
@@ -71,7 +71,7 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
     public async Task The_three_savings_measures_are_returned_apart()
     {
         await factory.EnsureDatabaseAsync();
-        await ImportNorthgateCatalogueAsync();
+        await ImportCataloguesAsync();
 
         using var admin = await SignInAsync(factory, DemoDataSeeder.NorthgateAdminEmail);
         var promotion = await CreateAsync(admin, DemoDataSeeder.NorthgateRetailerId, await PorridgeProductIdAsync(), 0.20m);
@@ -122,7 +122,7 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
     public async Task A_created_promotion_can_be_edited_and_paused()
     {
         await factory.EnsureDatabaseAsync();
-        await ImportNorthgateCatalogueAsync();
+        await ImportCataloguesAsync();
         var productId = await PorridgeProductIdAsync();
 
         using var admin = await SignInAsync(factory, DemoDataSeeder.NorthgateAdminEmail);
@@ -181,7 +181,7 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
     public async Task An_offer_that_has_not_started_is_not_presented_as_eligible()
     {
         await factory.EnsureDatabaseAsync();
-        await ImportNorthgateCatalogueAsync();
+        await ImportCataloguesAsync();
 
         using var admin = await SignInAsync(factory, DemoDataSeeder.NorthgateAdminEmail);
         var promotion = await CreateAsync(
@@ -217,7 +217,7 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
     public async Task A_discount_above_the_price_is_refused_and_has_no_saving()
     {
         await factory.EnsureDatabaseAsync();
-        await ImportNorthgateCatalogueAsync();
+        await ImportCataloguesAsync();
 
         using var admin = await SignInAsync(factory, DemoDataSeeder.NorthgateAdminEmail);
         var promotion = await CreateAsync(
@@ -242,7 +242,7 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
     public async Task Another_tenant_cannot_read_or_change_a_promotion()
     {
         await factory.EnsureDatabaseAsync();
-        await ImportNorthgateCatalogueAsync();
+        await ImportCataloguesAsync();
         var productId = await PorridgeProductIdAsync();
 
         using var northgate = await SignInAsync(factory, DemoDataSeeder.NorthgateAdminEmail);
@@ -282,7 +282,7 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
     public async Task Invalid_input_and_a_missing_token_are_refused()
     {
         await factory.EnsureDatabaseAsync();
-        await ImportNorthgateCatalogueAsync();
+        await ImportCataloguesAsync();
         var productId = await PorridgeProductIdAsync();
 
         using var admin = await SignInAsync(factory, DemoDataSeeder.NorthgateAdminEmail);
@@ -387,13 +387,26 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
-    private async Task ImportNorthgateCatalogueAsync()
+    /// <summary>
+    /// Both supermarkets are imported. The observed difference needs the same product
+    /// listed at two retailers, and the demo receipt lines only resolve when the
+    /// catalogue exists before the history is imported.
+    /// </summary>
+    private async Task ImportCataloguesAsync()
     {
         using var scope = factory.Services.CreateScope();
         var importer = scope.ServiceProvider.GetRequiredService<ICatalogueImporter>();
+        var clock = new FixedClock();
+
         await importer.ImportAsync(
             DemoDataSeeder.NorthgateRetailerId,
-            await new Infrastructure.Connectors.Simulated.NorthgateConnector(new FixedClock())
+            await new Infrastructure.Connectors.Simulated.NorthgateConnector(clock)
+                .FetchCatalogueAsync(CancellationToken.None),
+            CancellationToken.None);
+
+        await importer.ImportAsync(
+            DemoDataSeeder.LarkspurRetailerId,
+            await new Infrastructure.Connectors.Simulated.LarkspurConnector(clock)
                 .FetchCatalogueAsync(CancellationToken.None),
             CancellationToken.None);
     }

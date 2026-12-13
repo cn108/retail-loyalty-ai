@@ -1024,6 +1024,13 @@ price the customer paid, which is a real difference in stored data: 18 porridge 
 2.15 (Northgate) and 2.40 (Larkspur) average 2.2333, so the observed difference against the
 2.15 listing is 0.08. The card states this basis in words, and the line shows both prices.
 
+CI run 49168794938 (commit `1e6f6ad`) failed the server job in the test step. The savings test
+imported only the Northgate catalogue, so on an empty database the Larkspur porridge receipt
+line did not resolve, the average paid price equalled the Northgate price and the observed line
+was missing. The test now imports both supermarket catalogues before the purchase history. The
+fix was checked the way CI runs: `retail_loyalty_tests` was dropped and recreated empty, and all
+40 integration tests passed on the fresh database.
+
 The browser runs also left three identical 0.10 offers on the porridge, and the potential group
 added them to 0.30. Two offers that do not stack cannot both be used, so the group now keeps
 the best offer per product: one porridge line at 0.10 and a total of 0.10. The API test asserts

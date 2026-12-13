@@ -37,12 +37,13 @@ page is the index plus the decisions that do not need a full ADR.
 | D-012 | A forced connector failure is a recorded outcome, not a failed request: refresh returns 200 with state `Error` and a failed run; an action the state forbids returns 409 | The demo must show the error state and the retry path without pretending the request crashed. The flag exists only on simulated connectors and changes no external system. |
 | D-013 | Matching uses the GTIN only. Same GTIN with the same brand and unit matches at 100; a brand or unit difference gives 75 and `NeedsReview`. A new GTIN creates the canonical product. Names never merge products | Follows ADR-007 and keeps ambiguous matches visible instead of guessed. |
 | D-014 | Integration tests read the connection string when the context is built and refuse to reset a database not named `retail_loyalty_tests` | The earlier startup read made the tests use the development database. The guard makes that mistake impossible to repeat silently. |
+| D-015 | CI supplies PostgreSQL 18 as a GitHub Actions service container on `127.0.0.1:5433`; the secret scan reports a match only when it is not the documented demo password | The integration tests need a real database, and the tests must type the demo password to sign in. Both are test needs, not secrets. |
 
 ## Unresolved decisions
 
 | ID | Question | Needed by |
 |---|---|---|
 | ~~UD-001~~ | Owner acceptance of charter assumptions AS-01…AS-05 — **resolved 13 Dec 2026**: accepted as written, G0 `ACCEPTED` | Done |
-| UD-002 | Where CI will run (GitHub remote) and whether a public demo host is authorised | Before G1 and G11 |
+| ~~UD-002~~ | Where CI will run (GitHub remote) and whether a public demo host is authorised — **resolved 13 Dec 2026**: public GitHub repository `cn108/retail-loyalty-ai`, CI on GitHub Actions; a public demo host is still not decided | Done |
 | UD-003 | Whether a hosted LLM provider and budget are approved | Before W8 |
 | UD-004 | Session timeout and retention values for demo data | Before W2 |

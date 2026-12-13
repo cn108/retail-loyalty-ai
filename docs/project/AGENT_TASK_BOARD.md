@@ -15,7 +15,7 @@ Statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `PASSED
 | T1.6 | Initial EF Core migration applied to an empty database | Lead | T1.2, T1.3 | PASSED | `dotnet ef database update` succeeds on a clean database | TEST_EVIDENCE 13 Dec |
 | T1.7 | Angular 22 shell with Tailwind 4 and demo disclosure | Lead | T1.3 | PASSED | Shell loads on 4200, banner visible, health panel calls the API through the proxy | preview, TEST_EVIDENCE |
 | T1.8 | Architecture boundary tests | Lead | T1.3 | PASSED | 3 tests pass; a Layer→EF or Infrastructure→Api reference fails the build test | TEST_EVIDENCE 13 Dec |
-| T1.9 | CI workflow | Lead | T1.3 | BLOCKED | Workflow runs green on the default branch | Workflow written; no git remote, so it has not run |
+| T1.9 | CI workflow | Lead | T1.3 | PASSED | Workflow runs green on the default branch | Run 49154404536 green on `main`, 13 Dec 2026: server, web and secret scan jobs |
 | T1.10 | G0 owner acceptance of assumptions | Product owner | T1.4 | ACCEPTED | Owner confirms or changes AS-01…AS-05 | Accepted 13 Dec 2026; PHASE_REGISTER, PROGRESS |
 
 ## Slice 2 — identity and shells

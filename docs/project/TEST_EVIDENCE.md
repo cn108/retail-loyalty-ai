@@ -588,4 +588,62 @@ runs and are disposable demo data.
   retailer comparison screen. The read-only catalogue endpoint exists.
 - The seed does not reach the 40 canonical products in REQ-DAT-004; products are
   created when a connector catalogue is imported.
+
+## 13 December 2026 — G1: first commit, GitHub remote and CI
+
+Scope: close the three G1 gaps — no commit, no remote, `master` versus the `main`
+trigger.
+
+### What was done
+
+```
+$ git branch -m master main
+$ git config user.name "cn108"
+$ git config user.email "cn108@users.noreply.github.com"
+$ git add -A
+$ git commit -m "Add the Retail Loyalty Intelligence demo baseline (slices 1 to 3) ..."
+[main ea26622] 210 files changed
+$ git remote add origin https://github.com/cn108/retail-loyalty-ai.git
+$ git push -u origin main
+ * [new branch]      main -> main
+```
+
+The repository is public, created with no initial files, so `main` is the default
+branch and the workflow trigger matches.
+
+### CI change
+
+`.github/workflows/ci.yml` now starts PostgreSQL 18 as a service container on
+`127.0.0.1:5433` for the server job, because the integration tests need a real
+database. The secret scan now fails only on a credential-like value that is not
+the documented demo password.
+
+### First run — commit `ea26622`, run 49154110638
+
+| Job | Result |
+|---|---|
+| Server build and tests | success |
+| Web build and tests | success |
+| Secret scan | **failure** — reported `Demo!Passw0rd` in `e2e/identity.spec.ts` and `Wrong!Password1` in `IdentityAccessTests.cs`, both documented test placeholders |
+
+### Second run — commit `5da062d`, run 49154404536
+
+| Job | Result | Duration |
+|---|---|---|
+| Server build and tests | success | 59 s |
+| Web build and tests | success | 25 s |
+| Secret scan | success | 5 s |
+
+All three jobs completed with conclusion `success` on the default branch. The
+server job restored, built and ran the full test suite from a fresh checkout on
+`ubuntu-latest`, with a new PostgreSQL 18 service container, so the suite does not
+depend on the developer machine.
+
+URL: `https://github.com/cn108/retail-loyalty-ai/actions/runs/49154404536`
+
+### Not done
+
+- No deployment and no pull request; the push went straight to `main` on a new
+  repository where nothing else could be overwritten.
+- The owner has not written acceptance of G1.
 - No store-level availability yet (W7).

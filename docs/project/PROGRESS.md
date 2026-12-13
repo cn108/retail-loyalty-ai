@@ -2,16 +2,16 @@
 
 **Last updated:** 13 December 2026 · **Current phase:** W3 (retailer simulator and catalogue) · **Current gate:** G3 `NOT_REACHED`
 
-**Gate status:** G0 `ACCEPTED` · G1 `BLOCKED` (CI never run) · G2 `ACCEPTED` (owner sign-off 13 Dec 2026) · G3 `NOT_REACHED`
+**Gate status:** G0 `ACCEPTED` · G1 `PASSED` (CI green 13 Dec 2026; owner acceptance pending) · G2 `ACCEPTED` (owner sign-off 13 Dec 2026) · G3 `NOT_REACHED`
 
 ## Completion
 
 | Measure | Value | Method |
 |---|---|---|
-| Web completion (W0–W11) | **~18%** | W0 = 5 of 5 (100%), W1 = 5.25 of 7 (75%, CI not run), W2 = 8 of 8 (accepted). W3 is in progress but adds nothing to the score until its gate. See PHASE_REGISTER. |
+| Web completion (W0–W11) | **~22%** | W0 = 5 of 5 (accepted), W1 = 7 of 7 (CI green on `main`), W2 = 8 of 8 (accepted). W3 is in progress but adds nothing to the score until its gate. See PHASE_REGISTER. |
 | Mobile completion (M0–M7) | N/A | Not started. Not counted as zero in the web score. |
 | Programme completion | Provisional 16% of the web track | 70/30 weighting applies only after mobile starts. |
-| Demo readiness | Gate-based: no demo gate reached | G0 accepted; G1 and G2 open. |
+| Demo readiness | Gate-based: no demo gate reached | G0 and G2 accepted; G1 passed, owner acceptance pending. |
 | Retailer integration readiness | Simulator only (none built yet) | — |
 | Commercial validation | Not started | — |
 
@@ -47,6 +47,10 @@ The percentage is gate-weighted, not based on files or lines of code.
 - 111 server tests pass (74 domain, 12 infrastructure, 3 architecture, 22 API integration), 1 web unit test, and 6 Playwright browser tests, including a cross-tenant refusal from a signed-in browser session.
 - Auth rate limit exercised by a test: 3-per-minute test window, then 429 (the default stays 30 per minute).
 - Build: 0 warnings, 0 errors with `TreatWarningsAsErrors`.
+- CI on GitHub Actions at `github.com/cn108/retail-loyalty-ai`, default branch `main`.
+  Run 49154404536 (commit `5da062d`) passed all three jobs: server build and 111
+  tests against a PostgreSQL 18 service container, web production build and vitest,
+  and the secret scan.
 
 ## Not built yet
 
@@ -58,7 +62,7 @@ assistant, real retailer-admin tools, platform seed and reset controls, CI, depl
 
 | Blocker | Owner | Effect |
 |---|---|---|
-| CI has never run (no git remote, no first commit) | Product owner decision | G1 stays `BLOCKED` |
+| G1 has technical evidence but no written owner acceptance | Product owner | W1 phase and G1 stay open until the owner writes acceptance |
 
 Resolved: G0 passed on 13 December 2026 when the product owner accepted assumptions AS-01…AS-05.
 

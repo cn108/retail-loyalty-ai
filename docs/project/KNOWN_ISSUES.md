@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | KI-01 | Low | EF Core logs `No instantiatable types implementing IEntityTypeConfiguration` at design time and model build, because the context has no configurations yet. | Run `dotnet ef migrations add` or start the API. | Resolved 13 Dec 2026 — entity configurations exist for every table |
 | KI-02 | Low | The initial migration is empty; only the EF migrations history table is created. | `dotnet ef database update` on a clean database | Open — intentional for slice 1 |
-| KI-03 | Medium | CI workflow has never run, so G1 cannot pass. | No git remote configured | Blocked on owner decision (UD-002) |
+| KI-03 | Medium | CI workflow has never run, so G1 cannot pass. | No git remote configured | Resolved 13 Dec 2026 — public repo `cn108/retail-loyalty-ai`; run 49154404536 green on `main` |
 | KI-04 | Low | Demo database uses host port 5433, not the default 5432, because another PostgreSQL server already listens on 5432. | `docker compose ps` | Accepted (D-001) |
 | KI-05 | Low | `ng serve` uses a random port unless `PORT` is set, because the shell presets `PORT=0`. | `npm start` without `PORT=4200` | Documented in the runbook |
 | KI-06 | Low | Angular shell shows "Sign in (next slice)" as a disabled text item, not a link. | Open the shell | Open — W2 replaces it |

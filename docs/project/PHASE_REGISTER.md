@@ -6,7 +6,7 @@ approved change request.
 | Phase | Weight | Status | Gate | Gate state | Blocking items |
 |---|---:|---|---|---|---|
 | W0 Discovery and requirements | 5 | ACCEPTED | G0 Product baseline approved | ACCEPTED | None |
-| W1 Architecture and repository foundation | 7 | IN_PROGRESS | G1 Reproducible foundation | BLOCKED | CI has never run (no commit, no remote); default branch `master` does not match the `main` trigger |
+| W1 Architecture and repository foundation | 7 | IN_PROGRESS | G1 Reproducible foundation | PASSED | Owner acceptance of G1 (technical evidence complete, 13 Dec 2026) |
 | W2 Identity, profile and web shell | 8 | ACCEPTED | G2 Secure application shell | ACCEPTED | None (G1 still `BLOCKED`) |
 | W3 Retailer simulator and catalogue | 8 | IN_PROGRESS | G3 Simulator and catalogue | NOT_REACHED | Stores, canonical products, listings and matching done; catalogue search/detail/comparison pages and connector UI not built; seeded product target not met |
 | W4 Purchase history and ingestion | 9 | NOT_STARTED | G4 Reliable purchase ingestion | NOT_REACHED | — |
@@ -20,17 +20,28 @@ approved change request.
 
 ## Gate evidence received so far
 
-**G1 (partial)**
+**G1 — evidence, 13 December 2026**
 - Clean build: `dotnet build RetailLoyalty.sln` → 0 warnings, 0 errors.
 - API starts; `/health/live` → 200; `/health/ready` → 200 `Healthy`.
 - Angular shell serves on 127.0.0.1:4200 and its health panel calls the API through the dev proxy.
 - PostgreSQL 18 container healthy on 127.0.0.1:5433.
 - `InitialCreate` migration applied to the empty database.
 - No secrets committed; only documented development placeholders.
-- **Missing for PASSED:**
-  1. No commit and no remote, so the workflow has never run.
-  2. The local default branch is `master`, but the workflow triggers on `main`.
-  3. No clean-checkout test has been done in a separate folder.
+- Public repository `https://github.com/cn108/retail-loyalty-ai` with `main` as the
+  default branch. The local branch was renamed from `master` to `main`, so the
+  workflow trigger and the default branch now match.
+- First commit `ea26622` pushed 13 Dec 2026. GitHub Actions run 49154110638:
+  server job success, web job success, secret scan failed on the documented demo
+  password.
+- Commit `5da062d` (secret scan allows that one placeholder) pushed 13 Dec 2026.
+  GitHub Actions run 49154404536: **all three jobs success** — `Server build and
+  tests` (build, 111 tests against a PostgreSQL 18 service container), `Web build
+  and tests` (production build and vitest), `Secret scan`.
+- The CI run is itself a clean checkout on a fresh runner: it restores, builds and
+  tests from the commit alone, with no local state. That is stronger evidence than
+  a clone in another local folder.
+- **Open:** the product owner has not yet written acceptance of G1. The gate is
+  `PASSED` on technical evidence; `ACCEPTED` needs that statement.
 
 **G2 — evidence, 13 December 2026**
 - Cookie session with ASP.NET Core Identity; HttpOnly, SameSite=Lax, 30-minute sliding expiry.
@@ -57,7 +68,8 @@ approved change request.
   landing page.
 - **G2 accepted, 13 December 2026.** The product owner wrote "I accept gate G2" in the project
   thread after reviewing the evidence above. Acceptance is the owner's written statement, not a
-  technical test result. G1 remains `BLOCKED` (no commit, no remote, CI never run).
+  technical test result. G1 was `BLOCKED` here (no commit, no remote, CI never
+  run); it moved to `PASSED` on 13 December 2026 after the push and the green run.
 
 **G0 — ACCEPTED, 13 December 2026**
 - Charter, personas, journeys, requirement IDs, disclosures, risks and decisions exist.

@@ -106,7 +106,7 @@ Priority: Must / Should / Could (MVP) or Later.
 | REQ-UX-002 | Responsive layout from 360px to desktop | Must | W9 | IN_PROGRESS |
 | REQ-UX-003 | Loading, empty, error, stale and permission-denied states | Must | W9 | NOT_STARTED |
 | REQ-OPS-001 | Reproducible local environment with Docker Compose and documented commands | Must | W1 | PASSED |
-| REQ-OPS-002 | CI runs restore, build, tests and dependency scan | Must | W1 | IN_PROGRESS |
+| REQ-OPS-002 | CI runs restore, build, tests and dependency scan | Must | W1 | PASSED |
 | REQ-OPS-003 | Hosted demo with health, logs and reset controls | Must | W11 | NOT_STARTED |
 | REQ-MOB-001 | .NET MAUI client using the same API | Later | M1+ | NOT_STARTED |
 

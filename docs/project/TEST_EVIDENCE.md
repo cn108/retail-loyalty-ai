@@ -1027,9 +1027,14 @@ price the customer paid, which is a real difference in stored data: 18 porridge 
 CI run 49168794938 (commit `1e6f6ad`) failed the server job in the test step. The savings test
 imported only the Northgate catalogue, so on an empty database the Larkspur porridge receipt
 line did not resolve, the average paid price equalled the Northgate price and the observed line
-was missing. The test now imports both supermarket catalogues before the purchase history. The
-fix was checked the way CI runs: `retail_loyalty_tests` was dropped and recreated empty, and all
-40 integration tests passed on the fresh database.
+was missing. The test now imports both supermarket catalogues before the purchase history. A second run on an
+empty database then failed on the average price (2.2333 expected, 2.2289 seen), because the
+purchase-import test adds one more 2.15 porridge receipt for the same customer. The savings test
+now checks the arithmetic (comparison price 2.15, average above it, amount equal to the
+difference rounded to pence) instead of a figure that other tests move. Both fixes were checked
+the way CI runs: `retail_loyalty_tests` dropped and recreated empty, then the full server suite
+run twice, each time with 164 tests passing (109 domain, 12 infrastructure, 3 architecture, 40
+integration).
 
 The browser runs also left three identical 0.10 offers on the porridge, and the potential group
 added them to 0.30. Two offers that do not stack cannot both be used, so the group now keeps

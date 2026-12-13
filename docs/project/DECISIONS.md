@@ -1,0 +1,48 @@
+# Decisions
+
+Approved architecture decision records live in `docs/architecture/adr/`. This
+page is the index plus the decisions that do not need a full ADR.
+
+## ADR index
+
+| ID | Decision | State |
+|---|---|---|
+| ADR-001 | ASP.NET Core on modern .NET 11, not .NET Framework | Accepted |
+| ADR-002 | Modular monolith with four layers | Accepted |
+| ADR-003 | Angular 22 with a Tailwind 4 design system | Accepted |
+| ADR-004 | PostgreSQL 18 with EF Core 11 | Accepted |
+| ADR-005 | Cookie session for the browser, tokens later for mobile | Accepted |
+| ADR-006 | Simulated retailer connector abstraction | Accepted |
+| ADR-007 | Canonical product identity and GTIN-first matching | Accepted |
+| ADR-008 | Deterministic repeat-purchase and replenishment algorithm | Accepted |
+| ADR-009 | Promotion eligibility and savings model | Accepted |
+| ADR-010 | Inventory freshness and availability semantics | Accepted |
+| ADR-011 | AI provider abstraction and tool execution security | Accepted |
+
+## Local decisions (slice 1)
+
+| ID | Decision | Reason |
+|---|---|---|
+| D-001 | Demo database host port **5433** | Host port 5432 is used by an existing PostgreSQL server on the developer machine. |
+| D-002 | `.sln` instead of `.slnx` | The spec structure names `RetailLoyalty.sln`; some tools still expect the classic format. |
+| D-003 | `TreatWarningsAsErrors` on, `AnalysisLevel latest-minimum` | Keeps the build clean without failing on stylistic suggestions. |
+| D-004 | API fails fast when `ConnectionStrings:Default` is missing | A silent start without a database hides configuration errors. |
+| D-005 | Dev server started with `PORT=4200` | The shell environment presets `PORT=0`, which makes `ng serve` pick a random port. |
+| D-006 | OpenAPI is published with the real API title and description; health-check endpoints are not listed in it, because ASP.NET Core does not describe `MapHealthChecks` endpoints | Documented instead in `API_CONTRACT.md`. Business routes will appear automatically as they are added. |
+| D-007 | The health panel reads the endpoints with `responseType: 'text'` | The endpoints answer `text/plain`; Angular's default JSON parse turns a 200 into an error. |
+| D-008 | Use cases are registered in the API composition root, not in the Application assembly | Keeps Application free of a DI dependency, which the architecture test enforces. |
+| D-009 | Sign-in, sign-up and sign-out are explicit minimal-API endpoints, not `MapIdentityApi` | The product needs its own DTOs, audit events and role rules. |
+| D-010 | Integration tests use a separate PostgreSQL database `retail_loyalty_tests` | Tests can drop and reseed it without touching the development database. |
+| D-011 | Auth rate-limit values are configuration (`RateLimiting:Auth:PermitLimit`, default 30; `WindowSeconds`, default 60) and are read per request | The rate-limit test uses a 3-per-minute window without weakening the default, and the values are not fixed at startup, which the test host could not override. |
+| D-012 | A forced connector failure is a recorded outcome, not a failed request: refresh returns 200 with state `Error` and a failed run; an action the state forbids returns 409 | The demo must show the error state and the retry path without pretending the request crashed. The flag exists only on simulated connectors and changes no external system. |
+| D-013 | Matching uses the GTIN only. Same GTIN with the same brand and unit matches at 100; a brand or unit difference gives 75 and `NeedsReview`. A new GTIN creates the canonical product. Names never merge products | Follows ADR-007 and keeps ambiguous matches visible instead of guessed. |
+| D-014 | Integration tests read the connection string when the context is built and refuse to reset a database not named `retail_loyalty_tests` | The earlier startup read made the tests use the development database. The guard makes that mistake impossible to repeat silently. |
+
+## Unresolved decisions
+
+| ID | Question | Needed by |
+|---|---|---|
+| ~~UD-001~~ | Owner acceptance of charter assumptions AS-01…AS-05 — **resolved 13 Dec 2026**: accepted as written, G0 `ACCEPTED` | Done |
+| UD-002 | Where CI will run (GitHub remote) and whether a public demo host is authorised | Before G1 and G11 |
+| UD-003 | Whether a hosted LLM provider and budget are approved | Before W8 |
+| UD-004 | Session timeout and retention values for demo data | Before W2 |

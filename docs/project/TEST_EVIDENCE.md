@@ -1,0 +1,591 @@
+# Test evidence
+
+Every entry is a command that was run on the developer machine, with its date and
+result. No result is copied from another run.
+
+## 13 December 2026 — slice 1 (Windows 11, Git Bash, Chromium)
+
+Scope: foundation only. There is no business logic in this slice, so no domain
+algorithm tests exist yet.
+
+### Toolchain
+
+```
+$ dotnet --list-sdks
+10.0.401 [C:\Program Files\dotnet\sdk]
+11.0.101 [C:\Program Files\dotnet\sdk]
+
+$ node -v && npm -v
+v24.19.0
+11.17.0
+
+$ npx @angular/cli@22.3.1 version
+Angular CLI: 22.3.1, Node.js: 24.19.0, npm 11.17.0
+
+$ docker info --format '{{.ServerVersion}} {{.OSType}}'
+29.10.1 linux
+```
+
+### Database
+
+```
+$ docker compose up -d
+Container retail-loyalty-postgres Started
+$ docker compose ps
+retail-loyalty-postgres  postgres:18  Up (healthy)  127.0.0.1:5433->5432/tcp
+```
+
+```
+$ dotnet ef database update --project src/server/RetailLoyalty.Infrastructure \
+    --startup-project src/server/RetailLoyalty.Api
+Applying migration '20261213172021_InitialCreate'.
+Done.
+```
+
+Design-time warning (expected, empty model): `No instantiatable types implementing
+IEntityTypeConfiguration were found`.
+
+### Build
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+```
+
+### Tests
+
+```
+$ dotnet test RetailLoyalty.sln
+RetailLoyalty.Architecture.Tests  Total 3, Passed 3
+RetailLoyalty.Api.IntegrationTests Total 3, Passed 3
+Test Run Successful. (both projects)
+```
+
+Covered:
+- `Domain_has_no_web_or_persistence_dependencies`
+- `Application_has_no_web_or_persistence_dependencies`
+- `Infrastructure_does_not_reference_the_api_assembly`
+- `Liveness_returns_200`
+- `Responses_carry_a_correlation_id`
+- `OpenApi_document_is_published`
+
+Not covered yet: any business rule. There is no business logic in this slice.
+
+### Running services
+
+```
+$ curl -i http://127.0.0.1:5099/health/live
+HTTP/1.1 200 OK
+
+$ curl -i http://127.0.0.1:5099/health/ready
+HTTP/1.1 200 OK
+Healthy
+
+$ curl http://127.0.0.1:5099/
+{"name":"Retail Loyalty Intelligence Platform API","status":"running",
+ "dataMode":"simulated-demo","openApi":"/openapi/v1.json"}
+
+$ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:4200/
+200
+
+$ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:4200/health/live
+200   (dev-server proxy to the API)
+```
+
+### Web build
+
+```
+$ npm run build --prefix src/web/retail-loyalty-web
+Application bundle generation complete.
+Initial total 239.03 kB (66.27 kB transfer)
+```
+
+### Frontend unit test
+
+```
+$ PORT=4200 npx ng test --watch=false
+ ✓ src/app/app.spec.ts (1 test) 86ms
+ Test Files  1 passed (1) | Tests  1 passed (1)
+```
+
+### CORS behaviour
+
+```
+$ curl -X OPTIONS -H 'Origin: http://127.0.0.1:4200' ... /health/live
+204 (preflight allowed)
+
+$ curl -X OPTIONS -H 'Origin: http://evil.example' ... /health/live
+no access-control-allow-origin header  (correct)
+```
+
+### Browser check (Local browser, Chromium)
+
+- Shell loads at `http://127.0.0.1:4200/`, title "Overview | Retail Loyalty Intelligence Platform".
+- Demo disclosure visible at the top and in the footer.
+- Health panel: after the fix below, `Liveness Up` and `Readiness (database) Up`.
+- 360 × 800 viewport: single column, no horizontal overflow.
+- Screenshots: `docs/qa/screenshots/slice1-shell-desktop-1366.png` and
+  `docs/qa/screenshots/slice1-shell-mobile-360.png`.
+
+### Defect found and fixed during the check
+
+The health panel first showed "Unreachable" for both checks although the network
+log reported `200`. Angular's `HttpClient` tried to parse the `text/plain` body as
+JSON, which turned the 200 into an error. Fixed by adding `responseType: 'text'`.
+Re-checked in the browser: both checks show `Up`.
+
+### Not run in this slice
+
+- Playwright E2E — not created yet.
+- CI workflow — written, never executed (no git remote).
+- Accessibility and performance checks — later phases.
+- API runtime load or performance measurement — later phases.
+
+## 13 December 2026 — slice 2 (identity, roles, tenant scope, shells)
+
+Environment: same machine and containers. API on 127.0.0.1:5099, web on 127.0.0.1:4200.
+
+### Migration
+
+```
+$ dotnet ef migrations add Slice2Identity --project src/server/RetailLoyalty.Infrastructure \
+    --startup-project src/server/RetailLoyalty.Api --output-dir Persistence/Migrations
+Done.
+$ dotnet ef database update ...
+Applying migration '20261213174234_Slice2Identity'.
+Done.
+```
+
+Creates the Identity tables, `customer_profiles`, `retailers` and `audit_events`.
+
+### Build
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded. 0 Warning(s) 0 Error(s)
+```
+
+### Automated tests
+
+```
+$ dotnet test RetailLoyalty.sln
+Passed! - Failed: 0, Passed: 3, Total: 3  - RetailLoyalty.Architecture.Tests
+Passed! - Failed: 0, Passed: 13, Total: 13 - RetailLoyalty.Api.IntegrationTests
+```
+
+Slice 2 security tests (all passed, real PostgreSQL `retail_loyalty_tests`):
+
+1. Unauthenticated `/api/v1/me` returns 401.
+2. Valid demo sign-in returns the customer role.
+3. Wrong password returns a generic 401 with no account-existence hint.
+4. Login without an anti-forgery token returns 400.
+5. Customer reads own profile (200) and is refused another customer's id (403).
+6. Customer calling a retailer admin route is refused (403).
+7. Retailer admin reaches own tenant (200, Northgate Market) and is refused another tenant (403).
+8. Platform status refused for customer and retailer admin (403), allowed for platform admin (200).
+9. Sign-out ends the session; `/api/v1/me` then returns 401.
+10. Larkspur admin refused the Northgate workspace (403).
+
+### Database state after seeding (development database)
+
+```
+$ docker compose exec -T postgres psql -U retail_loyalty -d retail_loyalty -c "select ..."
+ admin.larkspur@demo.local  | Larkspur Local
+ admin.northgate@demo.local | Northgate Market
+ customer.a@demo.local      |
+ customer.b@demo.local      |
+ platform.admin@demo.local  |
+
+ roles: Customer 1, RetailerAdmin 1, PlatformAdmin 1, SupportReadOnly 1
+
+ audit_events: auth.sign-in.failed 1, auth.sign-in.succeeded 13, auth.sign-out 2
+```
+
+### Browser checks (Chromium, Local browser)
+
+- `/` redirects to `/sign-in?returnUrl=%2Fapp` when signed out.
+- Demo account button fills the form; submit signs in and lands on `/app`.
+- Customer shell shows the display name, role chip, customer nav and `Hello, Alex Morgan`.
+- Sign out returns to `/sign-in`.
+- Retailer admin lands on `/admin` and shows `Northgate Market` with a simulated-integration label.
+- Retailer admin opening `/platform` is redirected to `/forbidden`.
+- Platform admin lands on `/platform` and shows Development, simulated-demo, 3 retailers.
+- 360 × 800 viewport: `scrollWidth` 345 < `innerWidth` 360, so no horizontal overflow.
+- Screenshots: `slice2-customer-overview.png`, `slice2-retailer-workspace.png`,
+  `slice2-platform-status.png` in `docs/qa/screenshots/`.
+
+Note on the browser tool: pointer clicks landed on the wrong element at a device pixel
+ratio of 1.5, so some steps were driven with DOM `click()` and `requestSubmit()`. The
+same handlers work with real clicks, as the sign-out check showed. A Playwright E2E test
+is still required for G2.
+
+### OpenAPI
+
+```
+$ curl /openapi/v1.json → 8 paths
+/api/v1/admin/retailer/{retailerId}/workspace, /api/v1/auth/csrf, /api/v1/auth/login,
+/api/v1/auth/logout, /api/v1/auth/register, /api/v1/customers/{customerId},
+/api/v1/me, /api/v1/platform/status
+```
+This resolves KI-08 for the endpoints that exist.
+
+### Not run in this slice
+
+- Playwright or other browser E2E (done in the follow-up below).
+- A test for the rate limit (done in the follow-up below).
+- Registration through the UI (done in the follow-up below).
+
+## 13 December 2026 — slice 2 follow-up: registration UI, browser E2E, rate limit, KI-11
+
+Scope: the three G2 items that were still missing, plus the `/sign-in` redirect.
+
+At the start, Docker Desktop was stopped, so the API could not reach PostgreSQL. It
+was started again, and `retail-loyalty-postgres` reached `healthy` before any check.
+
+### Build
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+```
+
+### Automated tests
+
+```
+$ dotnet test RetailLoyalty.sln --no-build
+Passed! - Failed: 0, Passed: 3,  Total: 3  - RetailLoyalty.Architecture.Tests
+Passed! - Failed: 0, Passed: 14, Total: 14 - RetailLoyalty.Api.IntegrationTests
+```
+
+`RetailLoyalty.Domain.Tests` reports "No test is available": the domain has no
+behaviour yet, as in slice 1. All 17 tests that exist pass.
+
+New tests:
+
+1. `AuthRateLimitTests.Auth_group_allows_the_limit_then_rejects_with_429` — with a
+   3-per-minute test window, requests 1–3 return 200, request 4 returns 429 with a
+   correlation id, and `/health/live` still returns 200 (health is not in the group).
+2. The other 13 integration tests still pass, including the 10 security refusal tests.
+
+The rate limit reads `RateLimiting:Auth:PermitLimit` (default 30) and
+`WindowSeconds` (default 60) per request. The test host sets 3, so the default is not
+weakened. `AuthApiFactory` sets 1000 so that many sign-ins in one run do not trip the
+limit; the limit itself is covered by the test above (D-011).
+
+Observed while building this: the limit did not apply when the values were read once
+at startup, because the test host adds its configuration later. The policy now reads
+the values from the request's `IConfiguration`; a manual check with
+`RateLimiting__Auth__PermitLimit=2` returned 200, 200, 429, 429.
+
+### Web build and unit test
+
+```
+$ npm run build --prefix src/web/retail-loyalty-web
+Application bundle generation complete.
+
+$ npx ng test --watch=false
+1 test passed (app shell)
+```
+
+### Browser tests (Playwright 1.66.0, Chromium, 1 worker)
+
+```
+$ npm run test:e2e --prefix src/web/retail-loyalty-web
+Running 6 tests using 1 worker
+  ok 1 signed-out visitor is sent to sign-in and keeps the return URL
+  ok 2 customer signs in and lands on the overview
+  ok 3 retailer admin reaches the workspace and is refused the platform page
+  ok 4 retailer admin session is refused another retailer workspace URL
+  ok 5 signed-in customer is redirected away from sign-in
+  ok 6 visitor can create a demo account from the registration page
+6 passed (7.2s)
+```
+
+Test 4 checks tenant refusal, not only role refusal. The web UI has no page URL
+that names a retailer: `/admin` asks for the workspace of the retailer in the
+signed-in account (`/api/v1/me`). So there is no other-tenant page to visit. The
+test signs in as the Northgate admin, confirms the workspace shows `Northgate
+Market`, then makes two calls with that same browser session: the Northgate URL
+returns 200 with Northgate data, and the Larkspur URL returns 403 with no Larkspur
+text. Tenant refusal is still enforced by the server; this test proves it holds for
+a real signed-in browser session, not only for a test client.
+
+What the suite proves in a real browser:
+
+- `/app` sends a signed-out visitor to `/sign-in?returnUrl=%2Fapp`.
+- `customer.a@demo.local` lands on `/app` and sees `Hello, Alex Morgan`.
+- `admin.northgate@demo.local` lands on `/admin`, sees `Northgate Market`, and
+  `/platform` sends them to `/forbidden` (role refusal).
+- The same admin session reads its own retailer workspace (200) and is refused the
+  Larkspur workspace URL with 403 and no Larkspur data (tenant refusal).
+- A signed-in customer who opens `/sign-in` is sent to `/app` (KI-11).
+- The sign-in page links to `/register`; the form creates an account and lands on
+  `/app` with the new display name.
+
+The registration test creates `customer.e2e.<timestamp>@demo.local` in the
+**development** database. It is a synthetic demo account. The integration tests use
+`retail_loyalty_tests` and are not affected.
+
+### Registration page (visual check)
+
+Screenshots taken with Playwright at `http://127.0.0.1:4200/register`:
+
+| File | Viewport | Horizontal overflow |
+|---|---|---|
+| `docs/qa/screenshots/register-desktop-1366.png` | 1366 × 900 | none (scrollWidth 1366) |
+| `docs/qa/screenshots/register-mobile-360.png` | 360 × 800 | none (scrollWidth 360) |
+
+The page shows the demo disclosure, display name, email, password, confirm password,
+the password rule, the submit button and a link back to sign-in. Labels are bound to
+their inputs, and errors appear in a `role="alert"` block.
+
+### Running services after the checks
+
+```
+$ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:5099/health/live    → 200
+$ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:5099/health/ready   → 200
+$ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:4200/              → 200
+```
+
+### Not run in this follow-up
+
+- No deployment, no commit and no push.
+- No accessibility audit of the new page (W10).
+- The E2E suite has only the Chromium project, not other browsers.
+
+## 13 December 2026 — W3 start: connector contract and three simulated connectors
+
+Scope: the connector interface, the capability model, three deterministic simulated
+retailers and their unit tests. No catalogue persistence, no connection lifecycle and
+no catalogue pages yet.
+
+### Build
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+```
+
+### Tests
+
+```
+$ dotnet test RetailLoyalty.sln --no-build
+Passed! - Failed: 0, Passed: 31, Total: 31 - RetailLoyalty.Domain.Tests
+Passed! - Failed: 0, Passed: 12, Total: 12 - RetailLoyalty.Infrastructure.Tests
+Passed! - Failed: 0, Passed: 3,  Total: 3  - RetailLoyalty.Architecture.Tests
+Passed! - Failed: 0, Passed: 14, Total: 14 - RetailLoyalty.Api.IntegrationTests
+```
+
+`RetailLoyalty.Application.Tests` still has no tests: the new interfaces have no
+application use case yet, so there is nothing to test there.
+
+What the 31 domain tests cover:
+
+- GTIN check digits accepted for GTIN-8, GTIN-12, GTIN-13 and GTIN-14 examples.
+- Wrong check digit, wrong length, letters, empty, null and a leading space rejected.
+- A product needs a valid GTIN, name, brand, category, unit, a price of zero or more
+  with at most two decimals, three upper-case currency letters, a source label and a
+  source timestamp.
+- A connector descriptor needs a lower-case key, a retailer id, a display name and
+  the catalogue capability, and it always reports `IsSimulated = true`.
+
+What the 12 infrastructure tests cover:
+
+- Each connector returns at least three items with unique, valid GTINs, GBP prices,
+  a non-empty unit, a timestamp from the clock, and a source label that names the
+  simulated retailer.
+- Two calls on the same connector return the same items and the same timestamp.
+- Northgate and Larkspur publish the same GTIN at different prices.
+- A cancelled token stops the fetch.
+- The registry holds three connectors, finds each by key and by retailer id, returns
+  null for an unknown key or retailer, and rejects duplicates or an empty set.
+- Fernway has no promotions capability and Larkspur has no inventory capability.
+
+### API startup
+
+```
+$ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:5099/health/live   → 200
+$ curl -o /dev/null -w '%{http_code}' http://127.0.0.1:5099/health/ready  → 200
+```
+
+The connectors are registered in the API composition root with
+`AddSimulatedRetailerConnectors()`. There is no endpoint for them yet, so the
+OpenAPI document is unchanged.
+
+### Not run in this slice
+
+- No connector endpoint, no persistence of catalogue data and no catalogue page.
+- No connection lifecycle or connector run history (next W3 tasks).
+- No product matching beyond the GTIN rule.
+
+## 13 December 2026 — W3: connector lifecycle and run history
+
+Scope: the states available, refresh required, connected, error and disconnected;
+connect, disconnect and refresh actions; a stored run for every refresh; and a demo
+control that forces a failure.
+
+### Migration
+
+```
+$ dotnet ef migrations add Slice3ConnectorLifecycle ...
+Done.
+$ dotnet ef database update ...
+Applying migration '20261213185755_Slice3ConnectorLifecycle'.
+Done.
+```
+
+Creates `retailer_connections` and `connector_runs`.
+
+### Build and tests
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded. 0 Warning(s) 0 Error(s)
+
+$ dotnet test RetailLoyalty.sln --no-build
+Passed! - Failed: 0, Passed: 50, Total: 50 - RetailLoyalty.Domain.Tests
+Passed! - Failed: 0, Passed: 12, Total: 12 - RetailLoyalty.Infrastructure.Tests
+Passed! - Failed: 0, Passed: 3,  Total: 3  - RetailLoyalty.Architecture.Tests
+Passed! - Failed: 0, Passed: 18, Total: 18 - RetailLoyalty.Api.IntegrationTests
+```
+
+83 tests pass. The 19 new domain tests cover:
+
+- A new connection is `Available` and simulated; connect moves it to
+  `RefreshRequired` before the first successful read.
+- A successful refresh moves it to `Connected` and records the time.
+- A failure sets `Error` and a reason; the next success clears the reason.
+- Disconnect keeps the last successful refresh time; reconnecting after a success
+  goes straight to `Connected`.
+- Connect twice, disconnect before connecting, disconnect twice, and refresh while
+  available or disconnected are refused with `InvalidConnectorStateException`.
+- A failure reason is required; runs reject a finish before the start, a negative
+  item count and an empty failure reason; a failed run is marked safe to retry.
+
+The 4 new integration tests cover, through the real API and PostgreSQL:
+
+- Northgate admin: list (one connector, `Available`), connect (`RefreshRequired`),
+  refresh (`Connected`, run `Succeeded` with 6 items), run list, disconnect
+  (`Disconnected`), then refresh refused with `409` and a problem body.
+- Larkspur admin: connect, forced failure (`Error`, run `Failed`, safe to retry),
+  retry success (`Connected`, 5 items), run list shows the new run first.
+- Refresh before connect returns `409` with `application/problem+json` and a
+  correlation id.
+- A Northgate admin reading Larkspur connectors gets `403`; a customer calling a
+  connector action gets `403`.
+
+### API
+
+```
+$ curl /openapi/v1.json → 13 paths, including the 5 connector routes
+$ /health/live → 200, /health/ready → 200
+```
+
+### Defect found and fixed during the test run
+
+One run failed with `DbUpdateConcurrencyException` while a login wrote its audit
+row. Two test hosts seeded the shared demo users at the same time; the Identity
+`ConcurrencyStamp` made the second update affect no row. The test factory now seeds
+once per run (`Demo:SeedOnStartup` off), and the seeder updates a user only when a
+value changed. The integration project then passed twice in a row (18 of 18 each).
+
+### Not run in this slice
+
+- No connector page in the web UI. The endpoints exist, but no screen calls them.
+- No catalogue persistence or product matching yet.
+- No scheduled background refresh; refresh only happens on request.
+
+## 13 December 2026 — W3: stores, canonical products, listings and matching
+
+Scope: seeded stores, canonical products, retailer listings, GTIN-first matching
+with confidence and review state, and a read-only catalogue endpoint.
+
+### Migration
+
+```
+$ dotnet ef migrations add Slice3Catalogue ...
+Done.
+$ dotnet ef database update ...
+Applying migration '20261213190855_Slice3Catalogue'.
+Done.
+```
+
+Creates `stores`, `canonical_products` and `retailer_listings`.
+
+### Build and tests
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded. 0 Warning(s) 0 Error(s)
+
+$ dotnet test RetailLoyalty.sln --no-build
+Passed! - Failed: 0, Passed: 74, Total: 74 - RetailLoyalty.Domain.Tests
+Passed! - Failed: 0, Passed: 12, Total: 12 - RetailLoyalty.Infrastructure.Tests
+Passed! - Failed: 0, Passed: 3,  Total: 3  - RetailLoyalty.Architecture.Tests
+Passed! - Failed: 0, Passed: 22, Total: 22 - RetailLoyalty.Api.IntegrationTests
+```
+
+111 tests pass. The 24 new domain tests cover:
+
+- A new GTIN creates the canonical product at confidence 100.
+- Same GTIN with the same brand and unit matches exactly; brand or unit text is
+  compared without case or surrounding spaces.
+- Same GTIN with a different unit or brand goes to review at confidence 75 and is
+  not merged silently.
+- A product name difference alone does not change the match.
+- Store, canonical product and listing validation: empty text, bad GTIN, negative
+  price, three decimals, lower-case currency, empty source label, confidence outside
+  0 to 100, and an empty canonical id.
+- A refresh updates the price and source on the same listing row.
+
+The 4 new integration tests cover, through the real API, services and PostgreSQL:
+
+- Importing the Northgate and Larkspur catalogues links the shared GTIN
+  (`5060000000016`) to one canonical product; the two listings have different prices
+  and confidence 100. The catalogue API returns 6 Northgate listings, 6 canonical
+  products and no review items.
+- Two imports for Fernway: a new GTIN creates a canonical product, and the same GTIN
+  with a different unit is stored as `NeedsReview` at 75 with `GtinExact` and does
+  not create a second canonical product.
+- Nine stores are seeded, three per retailer, all simulated.
+- A Northgate admin reading the Larkspur catalogue gets 403.
+
+### Data observed in PostgreSQL
+
+```
+retail_loyalty (development): 9 stores
+retail_loyalty_tests:         9 stores, 12 canonical products, 13 listings, 3 runs
+```
+
+### Defect found and fixed: tests were using the development database
+
+While checking these counts, `retail_loyalty_tests` did not exist, and the catalogue
+rows from the test run were in `retail_loyalty`. The connection string was read when
+`AddDbContext` was registered, before the test host added its in-memory override, so
+the tests had been resetting and seeding the development database.
+
+Fixed in two ways:
+
+1. `AddPersistence()` now reads the connection string when the context is built, so
+   the test override applies.
+2. `AuthApiFactory` refuses to delete a database whose name is not
+   `retail_loyalty_tests`.
+
+After the fix, the full suite passed, `retail_loyalty_tests` exists, and the
+development database counts stayed the same before and after the run
+(2 connections, 3 runs, 13 listings). Those rows are leftovers from the faulty test
+runs and are disposable demo data.
+
+### Not run in this slice
+
+- No catalogue page in the web UI and no search, filter, product detail or
+  retailer comparison screen. The read-only catalogue endpoint exists.
+- The seed does not reach the 40 canonical products in REQ-DAT-004; products are
+  created when a connector catalogue is imported.
+- No store-level availability yet (W7).

@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+dist/
+TestResults/
+*.user
+*.suo
+
+# Node
+node_modules/
+.angular/cache/
+
+# Local configuration and secrets
+.env
+.env.local
+*.local.json
+appsettings.Local.json
+
+# Local tooling and editor state
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Test and tool artefacts
+playwright-report/
+test-results/
+coverage/
+
+# OS files
+.DS_Store
+Thumbs.db

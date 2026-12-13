@@ -1,0 +1,96 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Server build and tests
+    runs-on: ubuntu-latest
+    # The integration tests use the real PostgreSQL database named
+    # retail_loyalty_tests on 127.0.0.1:5433 (see AuthApiFactory). This service
+    # container replaces the local Docker container used in development.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: retail_loyalty
+          POSTGRES_USER: retail_loyalty
+          POSTGRES_PASSWORD: localdevpassword
+        ports:
+          - 127.0.0.1:5433:5432
+        options: >-
+          --health-cmd "pg_isready -U retail_loyalty -d retail_loyalty"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore RetailLoyalty.sln
+
+      - name: Build
+        run: dotnet build RetailLoyalty.sln --no-restore --configuration Release
+
+      - name: Test
+        run: dotnet test RetailLoyalty.sln --no-build --configuration Release --logger trx --results-directory TestResults
+
+      - name: Publish test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-test-results
+          path: TestResults
+
+  web:
+    name: Web build and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/web/retail-loyalty-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: src/web/retail-loyalty-web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test -- --watch=false
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan for committed credentials
+        run: |
+          if git grep -nE "(password|secret|api[_-]?key)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}['\"]" \
+              -- ':!*.md' ':!.env.example' ':!docker-compose.yml' ':!src/server/RetailLoyalty.Api/appsettings.Development.json'; then
+            echo "Possible committed credential found."
+            exit 1
+          fi
+          echo "No credential-like values found."

@@ -1,0 +1,81 @@
+# API contract
+
+**Base:** `http://127.0.0.1:5099` · **Document:** `GET /openapi/v1.json` (OpenAPI 3.2, generated from the code)
+
+## Conventions
+
+| Topic | Rule |
+|---|---|
+| Route prefix | `/api/v1` for business endpoints |
+| JSON naming | camelCase |
+| Errors | ProblemDetails (RFC 9457 shape) |
+| Correlation | `X-Correlation-ID` request header is echoed; otherwise generated |
+| Dates | ISO 8601 UTC (`DateTimeOffset`) |
+| Money | object with `amount` and `currency` (ISO 4217), never a bare number |
+| Pagination | `page` and `pageSize`, maximum page size enforced |
+| Auth | Cookie session for the browser (W2); bearer tokens later for mobile |
+| CORS | Only configured origins, with credentials |
+
+## Implemented endpoints (slice 2 and W3)
+
+| Method | Route | Access | Purpose |
+|---|---|---|---|
+| GET | `/health/live` | Public | Liveness; does not touch the database |
+| GET | `/health/ready` | Public/internal | Readiness; checks PostgreSQL |
+| GET | `/openapi/v1.json` | Development | OpenAPI document |
+| GET | `/` | Public | API identity and demo mode marker |
+| GET | `/api/v1/auth/csrf` | Anonymous | Anti-forgery token for state-changing requests |
+| POST | `/api/v1/auth/register` | Anonymous | Creates a demo customer account and signs in |
+| POST | `/api/v1/auth/login` | Anonymous | Signs in with the session cookie |
+| POST | `/api/v1/auth/logout` | Authenticated | Ends the session |
+| GET | `/api/v1/me` | Authenticated | User id, email, display name, roles, retailer tenant |
+| GET | `/api/v1/customers/{customerId}` | Customer | Own profile only; another id is refused with 403 |
+| GET | `/api/v1/admin/retailer/{retailerId}/workspace` | Retailer admin | Own tenant only; another tenant is refused with 403 |
+| GET | `/api/v1/platform/status` | Platform admin | Environment, data mode, seeded retailer count |
+| GET | `/api/v1/admin/retailer/{retailerId}/connectors` | Retailer admin | Own tenant only: connector list with lifecycle state |
+| GET | `/api/v1/admin/retailer/{retailerId}/connectors/{connectorKey}/runs` | Retailer admin | Recent refresh attempts, newest first (20) |
+| POST | `/api/v1/admin/retailer/{retailerId}/connectors/{connectorKey}/connect` | Retailer admin | Connects a simulated connector; no credential |
+| POST | `/api/v1/admin/retailer/{retailerId}/connectors/{connectorKey}/disconnect` | Retailer admin | Disconnects a simulated connector |
+| POST | `/api/v1/admin/retailer/{retailerId}/connectors/{connectorKey}/refresh` | Retailer admin | Reads the simulated catalogue, stores the listings and records the run. Body `{ "simulateFailure": true }` forces a recorded failure |
+| GET | `/api/v1/admin/retailer/{retailerId}/catalogue` | Retailer admin | Stored listings with canonical product, match method, confidence, review state and summary counts |
+
+Refusal responses are `application/problem+json` and carry `X-Correlation-ID`.
+The API answers 401 for an anonymous protected call and 403 for a role or tenant
+refusal, because the identity cookie handler is configured not to redirect.
+
+Responses observed on 13 December 2026: `/health/live` → `200`,
+`/health/ready` → `200 Healthy`, `/openapi/v1.json` → `200` with 14 business and
+profile paths. ASP.NET Core does not describe `MapHealthChecks` endpoints, so the
+health routes are documented here instead.
+
+A connector refresh that the demo control forces to fail returns `200` with state
+`Error` and a recorded failed run. The refusal cases return `409 Conflict`: a
+refresh before connecting, and any action the current state does not allow.
+
+Connector enums use names in JSON (`"RefreshRequired"`, `"Succeeded"`), not numbers.
+
+## Planned endpoint groups
+
+| Group | Routes | Access |
+|---|---|---|
+| Auth | `POST /api/v1/auth/register`, `/login`, `/logout`, `GET /me` | Anonymous / authenticated |
+| Profile | `GET/PATCH /api/v1/me`, `GET /api/v1/me/consents` | Customer |
+| Retailers | `GET /api/v1/retailers`, `GET /api/v1/retailer-connections`, `POST .../{id}/connect-demo`, `POST .../disconnect` | Customer |
+| Catalogue | `GET /api/v1/products`, `/products/{id}`, `/products/{id}/listings` | Customer/admin |
+| Purchases | `GET /api/v1/purchases`, `/purchases/{id}`, `POST /api/v1/demo/imports` | Customer (import restricted) |
+| Insights | `GET /api/v1/insights/summary`, `/repeat-purchases`, `/replenishment` | Customer |
+| Offers | `GET /api/v1/offers`, `/offers/{id}`, `/offers/{id}/eligibility` | Customer |
+| Availability | `GET /api/v1/products/{id}/availability?storeId=` | Customer |
+| Shopping lists | `GET/POST /api/v1/shopping-lists`, item CRUD | Customer |
+| Assistant | `POST /api/v1/assistant/conversations`, `/.../{id}/messages` | Customer |
+| Retailer admin | `/api/v1/admin/retailer/{catalogue,promotions,inventory,analytics}` | RetailerAdmin, tenant-scoped |
+| Platform admin | `/api/v1/platform/{retailers,connectors,demo/reset}` | PlatformAdmin |
+
+Route names may change only through an ADR or a recorded decision.
+
+## Negative cases that must have tests (from spec 15.2)
+
+Cross-customer id substitution, cross-tenant access, customer calling admin
+endpoints, expired offer treated as active, stale stock shown as current,
+duplicate import, negative price, ambiguous product match, malformed or oversized
+request, unapproved CORS origin, database unavailable.

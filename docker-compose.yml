@@ -1,0 +1,25 @@
+name: retail-loyalty
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: retail-loyalty-postgres
+    # Host port 5433: another PostgreSQL server already listens on 5432 on this machine.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-retail_loyalty}
+      POSTGRES_USER: ${POSTGRES_USER:-retail_loyalty}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdevpassword}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-retail_loyalty} -d ${POSTGRES_DB:-retail_loyalty}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  postgres-data:

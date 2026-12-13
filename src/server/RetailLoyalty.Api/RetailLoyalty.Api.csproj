@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\RetailLoyalty.Infrastructure\RetailLoyalty.Infrastructure.csproj" />
+    <ProjectReference Include="..\RetailLoyalty.Application\RetailLoyalty.Application.csproj" />
+    <ProjectReference Include="..\RetailLoyalty.Domain\RetailLoyalty.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

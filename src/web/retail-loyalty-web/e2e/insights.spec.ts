@@ -39,6 +39,15 @@ test('customer reads repeat purchases and hides one suggestion', async ({ page }
   await expect(milk).toContainText('Usually every');
   await expect(milk).toContainText('days (varies by');
 
+  // One demo product is bought once, so the sparse-data rule is visible on screen.
+  await expect(page.getByRole('heading', { name: 'Not enough history' })).toBeVisible();
+  const appleJuice = page
+    .locator('li')
+    .filter({ hasText: 'Orchard Gold Apple Juice' })
+    .first();
+  await expect(appleJuice).toContainText('1 purchase(s)');
+  await expect(appleJuice).toContainText('Fewer than three purchases');
+
   await page.screenshot({
     path: path.join(screenshotFolder, 'w5-insights-desktop-1366.png'),
     fullPage: true,

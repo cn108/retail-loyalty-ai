@@ -897,8 +897,22 @@ The new browser check imports the demo history, opens `/app/insights`, sees the 
 with "High confidence" and "Usually every 7 days", hides the suggestion, reads the hidden
 section and restores it.
 
-Screenshot: `docs/qa/screenshots/w5-insights-desktop-1366.png` (7 products, 7 repeat
-purchases, reason lists, calculation version and timestamp).
+Screenshot: `docs/qa/screenshots/w5-insights-desktop-1366.png` (8 products, 7 repeat
+purchases, 1 product with too little history, reason lists, calculation version and
+timestamp).
+
+### Sparse data in the demo (D-020)
+
+The fixed history gained one row after the W4 evidence was recorded: Orchard Gold Apple
+Juice, bought once at Northgate. The development database now holds 22 purchases, 83
+lines and £248.75 for customer A (checked with `psql`). The page shows "Not enough
+history: 1" and the card "Orchard Gold Apple Juice · 1 purchase(s) · Fewer than three
+purchases in the window, so no date is predicted". The W4 screenshot was recaptured in the same browser
+run and now shows 22 purchases and £248.75; the earlier 21-purchase, £246.45 text in the
+W4 evidence was the state before that row.
+
+The browser test now checks that section, so the sparse rule is visible in the demo and
+not only in a unit test.
 
 ### API
 
@@ -910,6 +924,4 @@ $ curl /openapi/v1.json → 21 paths, including the 5 insight operations
 
 - No customer correction of a predicted quantity or date (T5.9, KI-17).
 - The 120-day window is not configurable from settings or a request (KI-18).
-- The demo history has no product with fewer than three purchases, so the "not enough
-  history" section is empty in the browser. The rule is covered by a domain test and an
-  API test.
+- The demo has only one sparse product, so the rule shows one card and no more.

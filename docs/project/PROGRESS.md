@@ -37,6 +37,7 @@ The percentage is gate-weighted, not based on files or lines of code.
   varies, typical quantity and last purchase date per product, calculated across retailers.
 - Replenishment suggestions with a predicted window, a confidence band, the sample size and
   plain reason codes, plus a visible "not enough history" state instead of a guessed date.
+  One demo product (apple juice) is bought once, so that state is on screen with real data.
 - The customer hides a suggestion with one click and can bring it back. The history is unchanged.
 - Connector lifecycle: available, refresh required, connected, error and disconnected, with
   connect, disconnect and refresh endpoints for the retailer admin.

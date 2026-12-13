@@ -60,6 +60,17 @@ public sealed class SimulatedPurchaseHistorySource : ISimulatedPurchaseSource
             }
         }
 
+        // One product bought only once. Its own reference means a customer who
+        // already imported the twelve-week baskets still receives this row, and the
+        // demo can show the sparse-data state next to the predictions.
+        rows.Add(new PurchaseImportRow(
+            DemoDataSeeder.NorthgateRetailerId,
+            DemoDataSeeder.NorthgateHighStreetStoreId,
+            Reference(customerId, "northgate-oneoff", 0),
+            "GBP",
+            today.AddDays(-2).AddHours(12),
+            [new PurchaseImportLine("Orchard Gold Apple Juice 1 l", "5060000000047", 1, 2.30m)]));
+
         return rows;
     }
 

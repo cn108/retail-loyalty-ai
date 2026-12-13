@@ -24,6 +24,7 @@ public sealed class InsightTests(AuthApiFactory factory) : IClassFixture<AuthApi
     public async Task The_demo_history_gives_repeat_purchases_with_confidence_and_reasons()
     {
         await factory.EnsureDatabaseAsync();
+        await ImportNorthgateCatalogueAsync();
         var customer = await NewCustomerAsync();
         await ImportDemoAsync(customer);
 
@@ -62,10 +63,21 @@ public sealed class InsightTests(AuthApiFactory factory) : IClassFixture<AuthApi
         Assert.Contains(milkSuggestion.Reasons, reason => reason.Code == "MinimumPurchasesMet");
         Assert.All(milkSuggestion.Reasons, reason => Assert.False(string.IsNullOrWhiteSpace(reason.Text)));
 
+        // The demo history buys apple juice exactly once, so the sparse-data rule is
+        // visible in the demo and not only in a test fixture.
+        var appleJuice = Assert.Single(
+            suggestions,
+            item => item.ProductName == "Orchard Gold Apple Juice");
+        Assert.False(appleJuice.HasSufficientHistory);
+        Assert.Equal("InsufficientHistory", appleJuice.Status);
+        Assert.Null(appleJuice.WindowStart);
+        Assert.Contains(appleJuice.Reasons, reason => reason.Code == "TooFewPurchases");
+
         var summary = await customer.GetFromJsonAsync<InsightsSummaryDto>(SummaryPath);
         Assert.NotNull(summary);
         Assert.Equal(repeats.Count, summary.ProductsWithHistory);
         Assert.True(summary.RepeatPurchases > 0);
+        Assert.True(summary.InsufficientHistory >= 1);
         Assert.True(summary.NextUp.Count <= 3);
         Assert.All(summary.NextUp, item => Assert.True(item.HasSufficientHistory));
         Assert.Equal(0, summary.Dismissed);

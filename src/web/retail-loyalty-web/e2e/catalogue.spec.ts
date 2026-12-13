@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const password = 'Demo!Passw0rd';
 const northgateRetailerId = '11111111-1111-4111-8111-111111111111';
-const screenshotFolder = path.join(process.cwd(), '..', '..', 'docs', 'qa', 'screenshots');
+const screenshotFolder = path.join(process.cwd(), '..', '..', '..', 'docs', 'qa', 'screenshots');
 
 async function signIn(page: Page, email: string): Promise<void> {
   await page.goto('/sign-in');

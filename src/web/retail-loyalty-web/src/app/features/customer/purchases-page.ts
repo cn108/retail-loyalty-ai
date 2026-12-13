@@ -329,7 +329,9 @@ export class PurchasesPage {
       await this.auth.ensureCsrfToken();
       const result = await firstValueFrom(
         this.http.post<ImportResult>('/api/v1/demo/purchases/import', {
-          idempotencyKey: 'demo-history-v1',
+          // The key carries the demo history version. Version 2 adds one product
+          // bought once, so a customer who imported version 1 receives only the new row.
+          idempotencyKey: 'demo-history-v2',
         }),
       );
 

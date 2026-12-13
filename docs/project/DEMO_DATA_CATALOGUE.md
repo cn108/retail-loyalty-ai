@@ -54,14 +54,20 @@ that day.
 | Northgate Market | Every week | 4 | Porridge, milk, coffee, soup |
 | Larkspur Local | Every second week | 4 | Porridge at a higher price, cheddar, eggs, sourdough |
 | Fernway Pharmacy & Home | Every fourth week | 2 | Paracetamol, cotton wool pads |
+| Northgate Market (one-off) | Once | 1 | Orchard Gold Apple Juice, bought once so the sparse-data state is visible (D-020) |
 
-That gives 21 purchases for a customer. Every third Northgate purchase also has a
-line with no GTIN, "Market stall apples, loose", which stays unresolved and keeps
-its raw text. Each purchase carries the source label "Simulated purchase history
-(demo)" and the import time.
+That gives 22 purchases and 83 lines for a customer, with a total of £248.75. Every
+third Northgate purchase also has a line with no GTIN, "Market stall apples, loose",
+which stays unresolved and keeps its raw text. Each purchase carries the source label
+"Simulated purchase history (demo)" and the import time.
 
-The import uses the idempotency key `demo-history-v1`, and a receipt reference plus
-the customer is unique, so a second import adds nothing.
+One product is bought exactly once: the apple juice. The insights page shows it under
+"Not enough history" with the reason "Fewer than three purchases in the window, so no
+date is predicted", and it never receives a predicted date.
+
+The import uses the idempotency key `demo-history-v2` (D-020), and a receipt reference
+plus the customer is unique, so a second import adds nothing. A customer who imported
+version 1 keeps the stored batch and receives only the one-off apple juice row.
 
 ## Products
 

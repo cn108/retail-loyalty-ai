@@ -67,7 +67,7 @@ Statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `PASSED
 | T5.1 | Repeat-purchase frequency per canonical product, across retailers | PASSED | `InsightReader` groups by canonical product; `InsightTests` sees 18 porridge purchases across Northgate and Larkspur |
 | T5.2 | Median inter-purchase gap and median deviation | PASSED | `ReplenishmentCalculator`; `ReplenishmentCalculatorTests` hand-checked values |
 | T5.3 | Sufficiency rules and confidence bands | PASSED | 3 purchase days and 2 gaps required; High, Medium and Low bands; settings limited to 90–180 days |
-| T5.4 | Missing, uneven, old, same-day, multi-line and overdue data handled | PASSED | 12 domain tests including duplicates, an old purchase and an overdue window |
+| T5.4 | Missing, uneven, old, same-day, multi-line and overdue data handled | PASSED | 12 domain tests including duplicates, an old purchase and an overdue window; the demo history buys apple juice once, so the page shows "Not enough history" (D-020) |
 | T5.5 | Customer dismissal and restore of a suggestion | PASSED | `insight_dismissals` table; `POST` and `DELETE /api/v1/insights/{id}/dismiss`; integration and browser tests |
 | T5.6 | Insight API and customer page | PASSED | 3 GET routes, `/app/insights`, navigation link; `e2e/insights.spec.ts` |
 | T5.7 | Calculation version and explanation reason codes | PASSED | `replenishment-1.0.0`; 10 reason codes with plain sentences from `InsightReasonText` |

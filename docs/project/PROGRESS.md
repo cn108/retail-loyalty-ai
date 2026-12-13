@@ -1,14 +1,14 @@
 # Progress dashboard
 
-**Last updated:** 13 December 2026 · **Current phase:** W3 (retailer simulator and catalogue) · **Current gate:** G3 `NOT_REACHED`
+**Last updated:** 13 December 2026 · **Current phase:** W4 (purchase history and ingestion) · **Current gate:** G4 `IN_REVIEW`
 
-**Gate status:** G0 `ACCEPTED` · G1 `PASSED` (CI green 13 Dec 2026; owner acceptance pending) · G2 `ACCEPTED` (owner sign-off 13 Dec 2026) · G3 `NOT_REACHED`
+**Gate status:** G0 `ACCEPTED` · G1 `ACCEPTED` (owner sign-off 13 Dec 2026) · G2 `ACCEPTED` (owner sign-off 13 Dec 2026) · G3 `IN_REVIEW` (evidence complete except the 40-product seed target) · G4 `IN_REVIEW` (reset/reseed control not built)
 
 ## Completion
 
 | Measure | Value | Method |
 |---|---|---|
-| Web completion (W0–W11) | **~22%** | W0 = 5 of 5 (accepted), W1 = 7 of 7 (CI green on `main`), W2 = 8 of 8 (accepted). W3 is in progress but adds nothing to the score until its gate. See PHASE_REGISTER. |
+| Web completion (W0–W11) | **~22%** | W0 = 5 of 5 (accepted), W1 = 7 of 7 (accepted), W2 = 8 of 8 (accepted). W3 and W4 are in review but add nothing to the score until their gates. See PHASE_REGISTER. |
 | Mobile completion (M0–M7) | N/A | Not started. Not counted as zero in the web score. |
 | Programme completion | Provisional 16% of the web track | 70/30 weighting applies only after mobile starts. |
 | Demo readiness | Gate-based: no demo gate reached | G0 and G2 accepted; G1 passed, owner acceptance pending. |
@@ -21,7 +21,18 @@ The percentage is gate-weighted, not based on files or lines of code.
 
 - Nine simulated stores, three per retailer; canonical products and retailer listings with
   GTIN-first matching, a match method, confidence and a review state.
-- Read-only catalogue endpoint for the retailer admin; another tenant is refused.
+- Retailer catalogue screen with search, a match-state filter, sort by name, price or
+  confidence, summary counts, the source label and its timestamp. Another tenant is refused.
+- Product detail screen with the canonical identity, unit, every simulated retailer's listing
+  for the product, the lowest comparable price, the price difference and a review badge.
+  Units that differ are excluded from the comparison.
+- Connector screen showing each simulated connector's state and capabilities, with connect,
+  disconnect, refresh, a forced-failure control and the run history with safe-to-retry.
+- Purchase history for the customer: a demo import with an idempotency key, a list with date
+  and text filters, paging, the source label and the imported time, and receipt lines with
+  resolved products and unresolved raw descriptions.
+- Purchase ingestion that reports imported, skipped and rejected rows per batch, and refuses
+  one customer's data to another customer and to retailer staff.
 - Connector lifecycle: available, refresh required, connected, error and disconnected, with
   connect, disconnect and refresh endpoints for the retailer admin.
 - Stored connector run history (newest first) and a demo control that forces a failure and a
@@ -44,7 +55,7 @@ The percentage is gate-weighted, not based on files or lines of code.
 - Web: Angular 22 shell with Tailwind 4 design tokens, demo disclosure banner,
   skip link, health panel showing real live/ready state through the dev proxy;
   checked at 1366px and 360px width in the browser.
-- 111 server tests pass (74 domain, 12 infrastructure, 3 architecture, 22 API integration), 1 web unit test, and 6 Playwright browser tests, including a cross-tenant refusal from a signed-in browser session.
+- 124 server tests pass (80 domain, 12 infrastructure, 3 architecture, 29 API integration), 1 web unit test, and 11 Playwright browser tests, including a cross-tenant refusal from a signed-in browser session and the catalogue, connector and purchase screens.
 - Auth rate limit exercised by a test: 3-per-minute test window, then 429 (the default stays 30 per minute).
 - Build: 0 warnings, 0 errors with `TreatWarningsAsErrors`.
 - CI on GitHub Actions at `github.com/cn108/retail-loyalty-ai`, default branch `main`.
@@ -54,15 +65,16 @@ The percentage is gate-weighted, not based on files or lines of code.
 
 ## Not built yet
 
-Catalogue search, filters, product detail and retailer comparison pages, connector and
-catalogue screens in the web UI, purchases, insights, offers, availability, shopping lists,
-assistant, real retailer-admin tools, platform seed and reset controls, CI, deployment.
+Insights, offers, availability, shopping lists, assistant, real retailer-admin tools, the
+safe reset/reseed control, deployment. The 40-product seed target in REQ-DAT-004 is not met
+(12 canonical products).
 
 ## Blockers
 
 | Blocker | Owner | Effect |
 |---|---|---|
-| G1 has technical evidence but no written owner acceptance | Product owner | W1 phase and G1 stay open until the owner writes acceptance |
+| G3 and G4 have evidence but no written owner acceptance | Product owner | W3 and W4 stay `IN_REVIEW` until the owner accepts or asks for changes |
+| No demo reset/reseed control (KI-16) | Lead | A W4 task remains |
 
 Resolved: G0 passed on 13 December 2026 when the product owner accepted assumptions AS-01…AS-05.
 

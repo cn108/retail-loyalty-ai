@@ -645,5 +645,159 @@ URL: `https://github.com/cn108/retail-loyalty-ai/actions/runs/49154404536`
 
 - No deployment and no pull request; the push went straight to `main` on a new
   repository where nothing else could be overwritten.
-- The owner has not written acceptance of G1.
+
+## 13 December 2026 — W3: catalogue search, product detail, comparison and screens
+
+Scope: catalogue search, filter and sort; product detail with the simulated retailer
+comparison; connector and catalogue screens in the web UI.
+
+### API changes
+
+- `GET .../catalogue` accepts `search`, `matchState` and `sort`. Filters run in
+  PostgreSQL and the summary counts always describe the whole catalogue.
+- `GET .../catalogue/products/{canonicalProductId}` returns the product identity,
+  every simulated retailer listing for it, the lowest comparable price and the
+  price difference. A product outside the caller's catalogue is `404`.
+- A bad `matchState` or `sort` value returns a `400` ProblemDetails.
+
+### Build and server tests
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded. 0 Warning(s) 0 Error(s)
+
+$ dotnet test tests/server/RetailLoyalty.Api.IntegrationTests/...csproj
+Passed! - Failed: 0, Passed: 24, Skipped: 0, Total: 24
+
+$ dotnet test RetailLoyalty.sln   (earlier in the slice)
+74 domain + 12 infrastructure + 3 architecture + 22 integration = 111 pass
+```
+
+113 server tests in total after the two new integration tests:
+
+- `Catalogue_supports_search_match_state_filter_and_sort`: a search matches the
+  product and brand, a filter returns only review rows, `sort=price` returns
+  ascending prices, a `%` in the search matches nothing, and a long search or a bad
+  match state returns `400`. The summary stays the whole-catalogue count.
+- `Product_detail_compares_retailers_and_hides_another_retailers_product`: the shared
+  GTIN has two comparable listings, the lowest price and the difference are right,
+  the caller's own listing is marked, and a product only another retailer lists
+  returns `404`.
+
+### Web build
+
+```
+$ npm run build
+Application bundle generation complete. 3 lazy chunks: connectors-page,
+catalogue-page, product-detail-page
+```
+
+### Browser suite
+
+```
+$ npm run test:e2e
+9 passed (12.3s)
+```
+
+The three new checks drive the real UI and API against the development database:
+
+- The connector screen connects, refreshes, shows "Succeeded" in the run history and
+  the "no credential is needed" wording.
+- The catalogue screen searches, shows the empty state, filters to review rows, opens
+  a product and shows the retailer comparison with "Your listing".
+- A customer account is sent to `/forbidden` for `/admin/catalogue`.
+
+Screenshots: `docs/qa/screenshots/w3-connectors-desktop-1366.png`,
+`w3-catalogue-desktop-1366.png`, `w3-product-detail-desktop-1366.png`.
+
+### Defect found and fixed in this slice
+
+A browser test failed because its sign-in helper navigated again before the login
+response arrived, so the reload cancelled the response and dropped the session
+cookie. The helper now waits for the URL to leave `/sign-in`. The anti-forgery token
+is also fetched before a connector write, so a write after a page reload does not
+fail with `400`.
+
+### Not done
+
+- REQ-DAT-004 asks for 40 canonical products. The development database has 12, and
+  all three connectors together produce 15. The gap is recorded as KI-13.
+- No catalogue pagination; the demo catalogue is small enough to return at once.
+
+## 13 December 2026 — W4: purchase history and ingestion
+
+Scope: purchase, purchase line, import batch and rejected-row storage; a deterministic
+demo import with an idempotency key; the customer purchase list with filters, paging and
+lines.
+
+### Migration
+
+```
+$ dotnet ef migrations add Slice4Purchases ...
+Done.
+$ dotnet ef database update ...
+Applying migration '20261213201302_Slice4Purchases'.
+Done.
+```
+
+Creates `purchases`, `purchase_items`, `import_batches` and `import_batch_issues`, with
+a unique receipt reference per customer and a unique import key per customer and source.
+
+### Build and tests
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded. 0 Warning(s) 0 Error(s)
+
+$ dotnet test RetailLoyalty.Domain.Tests
+Passed! - Failed: 0, Passed: 80, Total: 80
+
+$ dotnet test RetailLoyalty.Api.IntegrationTests
+Passed! - Failed: 0, Passed: 29, Total: 29
+```
+
+The 6 new domain tests cover line rounding at two decimal places, total reconciliation,
+quantity and price limits, a bad GTIN, an unresolved line, purchase validation, and the
+succeeded, partial and failed batch outcomes.
+
+The 5 new integration tests cover, through the real API and PostgreSQL:
+
+- The same idempotency key twice returns the stored batch, imports nothing and leaves
+the purchase count unchanged.
+- A new key with the same receipts skips every existing reference instead of duplicating.
+- A batch with one valid and one invalid row reports `Partial`, keeps the valid purchase
+  and records the rejected line number.
+- History pages and filters by retailer, date and item text; each purchase total equals
+  the sum of its lines; the whole-filter spend matches the database; a page size over 50
+  and page 0 return `400`.
+- Customer B cannot see customer A's purchases, and a retailer administrator gets `403`.
+
+### Web build and browser suite
+
+```
+$ npm run build
+Application bundle generation complete.
+
+$ npm run test:e2e
+11 passed (14.6s)
+```
+
+The 2 new browser checks import the demo history from the page, see the source label and
+the imported time, open the receipt lines, repeat the import and read the "already
+imported" message, search for an item, and confirm a retailer administrator is refused.
+
+Screenshot: `docs/qa/screenshots/w4-purchases-desktop-1366.png` (21 purchases, £246.45,
+lines open, one unresolved line).
+
+### Defect found and fixed in this slice
+
+The browser suite grew to 11 tests and each test signs in, so the 30-per-minute auth rate
+limit made later tests fail with a silent 401. The development settings now allow 120 per
+minute (D-017); the default stays 30 and the rate-limit test keeps its own small window.
+
+### Not done
+
+- No demo reset/reseed control (KI-16).
+- The retailer filter exists in the API but not in the page.
+- A failed batch cannot be re-run with the same idempotency key (KI-15).
 - No store-level availability yet (W7).

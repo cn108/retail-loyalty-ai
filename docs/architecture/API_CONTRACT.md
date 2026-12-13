@@ -37,14 +37,17 @@
 | POST | `/api/v1/admin/retailer/{retailerId}/connectors/{connectorKey}/connect` | Retailer admin | Connects a simulated connector; no credential |
 | POST | `/api/v1/admin/retailer/{retailerId}/connectors/{connectorKey}/disconnect` | Retailer admin | Disconnects a simulated connector |
 | POST | `/api/v1/admin/retailer/{retailerId}/connectors/{connectorKey}/refresh` | Retailer admin | Reads the simulated catalogue, stores the listings and records the run. Body `{ "simulateFailure": true }` forces a recorded failure |
-| GET | `/api/v1/admin/retailer/{retailerId}/catalogue` | Retailer admin | Stored listings with canonical product, match method, confidence, review state and summary counts |
+| GET | `/api/v1/admin/retailer/{retailerId}/catalogue` | Retailer admin | Stored listings with canonical product, match method, confidence, review state, source label and summary counts. Optional query: `search` (name, brand, canonical name or GTIN; 100 characters maximum), `matchState` (`Matched`, `NeedsReview` or `all`), `sort` (`name`, `price` or `confidence`). A bad value returns `400` |
+| GET | `/api/v1/admin/retailer/{retailerId}/catalogue/products/{canonicalProductId}` | Retailer admin | One product with its identity and every simulated retailer listing for it, plus the lowest comparable price and the difference. A product outside the caller's catalogue returns `404` |
+| GET | `/api/v1/purchases` | Customer | The caller's own purchases, newest first, with lines, source label and imported date. Optional `from`, `to`, `retailerId`, `search`, `page`, `pageSize` (maximum 50). `totalCount` and `totalSpend` cover the whole filter |
+| POST | `/api/v1/demo/purchases/import` | Customer | Imports the fixed twelve-week synthetic history for the caller. Body `{ "idempotencyKey": "..." }`; the same key returns the stored batch and adds nothing |
 
 Refusal responses are `application/problem+json` and carry `X-Correlation-ID`.
 The API answers 401 for an anonymous protected call and 403 for a role or tenant
 refusal, because the identity cookie handler is configured not to redirect.
 
 Responses observed on 13 December 2026: `/health/live` → `200`,
-`/health/ready` → `200 Healthy`, `/openapi/v1.json` → `200` with 14 business and
+`/health/ready` → `200 Healthy`, `/openapi/v1.json` → `200` with 17 business and
 profile paths. ASP.NET Core does not describe `MapHealthChecks` endpoints, so the
 health routes are documented here instead.
 

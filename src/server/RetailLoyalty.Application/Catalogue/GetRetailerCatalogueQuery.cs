@@ -11,9 +11,16 @@ public sealed class GetRetailerCatalogueQuery(
     ICurrentUser currentUser,
     ICatalogueReader reader)
 {
-    public Task<RetailerCatalogueView> HandleAsync(Guid retailerId, CancellationToken cancellationToken)
+    public Task<RetailerCatalogueView> HandleAsync(
+        Guid retailerId,
+        string? search,
+        string? matchState,
+        string? sort,
+        CancellationToken cancellationToken)
     {
         RetailerScope.Ensure(currentUser, retailerId);
-        return reader.ReadAsync(retailerId, cancellationToken);
+
+        var filter = CatalogueFilter.Create(search, matchState, sort);
+        return reader.ReadAsync(retailerId, filter, cancellationToken);
     }
 }

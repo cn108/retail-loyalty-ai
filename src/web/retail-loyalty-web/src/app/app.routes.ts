@@ -33,6 +33,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/customer/customer-home-page').then((module) => module.CustomerHomePage),
       },
+      {
+        path: 'purchases',
+        title: 'Purchases | Retail Loyalty Intelligence Platform',
+        loadComponent: () =>
+          import('./features/customer/purchases-page').then((module) => module.PurchasesPage),
+      },
     ],
   },
   {
@@ -48,6 +54,24 @@ export const routes: Routes = [
           import('./features/admin/retailer-workspace-page').then(
             (module) => module.RetailerWorkspacePage,
           ),
+      },
+      {
+        path: 'connectors',
+        title: 'Connectors | Retail Loyalty Intelligence Platform',
+        loadComponent: () =>
+          import('./features/admin/connectors-page').then((module) => module.ConnectorsPage),
+      },
+      {
+        path: 'catalogue',
+        title: 'Catalogue | Retail Loyalty Intelligence Platform',
+        loadComponent: () =>
+          import('./features/admin/catalogue-page').then((module) => module.CataloguePage),
+      },
+      {
+        path: 'catalogue/products/:productId',
+        title: 'Product detail | Retail Loyalty Intelligence Platform',
+        loadComponent: () =>
+          import('./features/admin/product-detail-page').then((module) => module.ProductDetailPage),
       },
     ],
   },

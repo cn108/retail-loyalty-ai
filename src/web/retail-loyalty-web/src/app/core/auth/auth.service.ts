@@ -77,6 +77,15 @@ export class AuthService {
     return '/app';
   }
 
+  /** Fetches the anti-forgery token when it is missing, before a write. */
+  async ensureCsrfToken(): Promise<void> {
+    if (this.csrf.token) {
+      return;
+    }
+
+    await this.loadCsrfToken();
+  }
+
   private async loadCsrfToken(): Promise<void> {
     const response = await firstValueFrom(
       this.http.get<{ token: string }>('/api/v1/auth/csrf'),

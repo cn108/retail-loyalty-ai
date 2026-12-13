@@ -5,6 +5,7 @@ using RetailLoyalty.Domain.Audit;
 using RetailLoyalty.Domain.Catalogue;
 using RetailLoyalty.Domain.Connectors;
 using RetailLoyalty.Domain.Customers;
+using RetailLoyalty.Domain.Purchases;
 using RetailLoyalty.Domain.Retailers;
 using RetailLoyalty.Infrastructure.Persistence.Identity;
 
@@ -32,6 +33,14 @@ public sealed class RetailLoyaltyDbContext(DbContextOptions<RetailLoyaltyDbConte
     public DbSet<CanonicalProduct> CanonicalProducts => Set<CanonicalProduct>();
 
     public DbSet<RetailerListing> RetailerListings => Set<RetailerListing>();
+
+    public DbSet<Purchase> Purchases => Set<Purchase>();
+
+    public DbSet<PurchaseItem> PurchaseItems => Set<PurchaseItem>();
+
+    public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
+
+    public DbSet<ImportBatchIssue> ImportBatchIssues => Set<ImportBatchIssue>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

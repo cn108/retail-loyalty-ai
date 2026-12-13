@@ -16,7 +16,7 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213190855_Slice3Catalogue";
+    public override string LastMigrationId => "20261213201302_Slice4Purchases";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -448,6 +448,175 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("customer_profiles");
             });
 
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CustomerId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("FinishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("IdempotencyKey")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("PurchasesImported")
+                    .HasColumnType("integer");
+
+                b.Property<int>("PurchasesSkipped")
+                    .HasColumnType("integer");
+
+                b.Property<int>("RowsAccepted")
+                    .HasColumnType("integer");
+
+                b.Property<int>("RowsRejected")
+                    .HasColumnType("integer");
+
+                b.Property<string>("SourceLabel")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CustomerId", "SourceLabel", "IdempotencyKey")
+                    .IsUnique();
+
+                b.ToTable("import_batches");
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatchIssue", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ImportBatchId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("LineNumber")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Reason")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("character varying(300)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ImportBatchId");
+
+                b.ToTable("import_batch_issues");
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.Purchase", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("character varying(3)");
+
+                b.Property<Guid>("CustomerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("ExternalReference")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTimeOffset>("ImportedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("OccurredAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("RetailerId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SourceLabel")
+                    .IsRequired()
+                    .HasMaxLength(120)
+                    .HasColumnType("character varying(120)");
+
+                b.Property<Guid?>("StoreId")
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("Total")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("RetailerId");
+
+                b.HasIndex("StoreId");
+
+                b.HasIndex("CustomerId", "ExternalReference")
+                    .IsUnique();
+
+                b.HasIndex("CustomerId", "OccurredAt");
+
+                b.ToTable("purchases");
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.PurchaseItem", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid?>("CanonicalProductId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Gtin")
+                    .HasMaxLength(14)
+                    .HasColumnType("character varying(14)");
+
+                b.Property<decimal>("LineTotal")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)");
+
+                b.Property<Guid>("PurchaseId")
+                    .HasColumnType("uuid");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("integer");
+
+                b.Property<string>("RawDescription")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(12, 4)
+                    .HasColumnType("numeric(12,4)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CanonicalProductId");
+
+                b.HasIndex("PurchaseId");
+
+                b.ToTable("purchase_items");
+            });
+
         modelBuilder.Entity("RetailLoyalty.Domain.Retailers.Retailer", b =>
             {
                 b.Property<Guid>("Id")
@@ -653,6 +822,43 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatchIssue", b =>
+            {
+                b.HasOne("RetailLoyalty.Domain.Purchases.ImportBatch", null)
+                    .WithMany("Issues")
+                    .HasForeignKey("ImportBatchId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.Purchase", b =>
+            {
+                b.HasOne("RetailLoyalty.Domain.Retailers.Retailer", null)
+                    .WithMany()
+                    .HasForeignKey("RetailerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("RetailLoyalty.Domain.Retailers.Store", null)
+                    .WithMany()
+                    .HasForeignKey("StoreId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.PurchaseItem", b =>
+            {
+                b.HasOne("RetailLoyalty.Domain.Catalogue.CanonicalProduct", null)
+                    .WithMany()
+                    .HasForeignKey("CanonicalProductId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("RetailLoyalty.Domain.Purchases.Purchase", null)
+                    .WithMany("Items")
+                    .HasForeignKey("PurchaseId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("RetailLoyalty.Domain.Retailers.Store", b =>
             {
                 b.HasOne("RetailLoyalty.Domain.Retailers.Retailer", null)
@@ -660,6 +866,16 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("RetailerId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatch", b =>
+            {
+                b.Navigation("Issues");
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Purchases.Purchase", b =>
+            {
+                b.Navigation("Items");
             });
 #pragma warning restore 612, 618
     }

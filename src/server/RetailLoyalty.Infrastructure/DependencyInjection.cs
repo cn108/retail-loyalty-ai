@@ -10,6 +10,7 @@ using RetailLoyalty.Infrastructure.Connectors.Simulated;
 using RetailLoyalty.Infrastructure.Customers;
 using RetailLoyalty.Infrastructure.Persistence;
 using RetailLoyalty.Infrastructure.Persistence.Identity;
+using RetailLoyalty.Infrastructure.Purchases;
 using RetailLoyalty.Infrastructure.Retailers;
 
 namespace RetailLoyalty.Infrastructure;
@@ -60,6 +61,21 @@ public static class DependencyInjection
 
         services.AddScoped<ICatalogueImporter, CatalogueImporter>();
         services.AddScoped<ICatalogueReader, CatalogueReader>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the purchase importer, the history reader and the fixed synthetic
+    /// history source. The source is deterministic and needs no retailer account.
+    /// </summary>
+    public static IServiceCollection AddPurchases(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<IPurchaseImporter, PurchaseImporter>();
+        services.AddScoped<IPurchaseReader, PurchaseReader>();
+        services.AddSingleton<ISimulatedPurchaseSource, SimulatedPurchaseHistorySource>();
 
         return services;
     }

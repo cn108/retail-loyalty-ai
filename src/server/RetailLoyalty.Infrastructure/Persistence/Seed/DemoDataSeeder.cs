@@ -28,6 +28,13 @@ public static class DemoDataSeeder
     public const string LarkspurAdminEmail = "admin.larkspur@demo.local";
     public const string PlatformAdminEmail = "platform.admin@demo.local";
 
+    /// <summary>Fixed store ids, so purchase history can point at a known demo store.</summary>
+    public static readonly Guid NorthgateHighStreetStoreId = new("44444444-4444-4444-8444-000000000001");
+
+    public static readonly Guid LarkspurVillageStoreId = new("44444444-4444-4444-8444-000000000004");
+
+    public static readonly Guid FernwayCentralStoreId = new("44444444-4444-4444-8444-000000000007");
+
     private static readonly (Guid Id, Guid RetailerId, string Name, string Town)[] StoreSeeds =
     [
         (new Guid("44444444-4444-4444-8444-000000000001"), NorthgateRetailerId, "Northgate High Street", "Manchester"),

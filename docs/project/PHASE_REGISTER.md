@@ -6,10 +6,10 @@ approved change request.
 | Phase | Weight | Status | Gate | Gate state | Blocking items |
 |---|---:|---|---|---|---|
 | W0 Discovery and requirements | 5 | ACCEPTED | G0 Product baseline approved | ACCEPTED | None |
-| W1 Architecture and repository foundation | 7 | IN_PROGRESS | G1 Reproducible foundation | PASSED | Owner acceptance of G1 (technical evidence complete, 13 Dec 2026) |
+| W1 Architecture and repository foundation | 7 | ACCEPTED | G1 Reproducible foundation | ACCEPTED | None |
 | W2 Identity, profile and web shell | 8 | ACCEPTED | G2 Secure application shell | ACCEPTED | None (G1 still `BLOCKED`) |
-| W3 Retailer simulator and catalogue | 8 | IN_PROGRESS | G3 Simulator and catalogue | NOT_REACHED | Stores, canonical products, listings and matching done; catalogue search/detail/comparison pages and connector UI not built; seeded product target not met |
-| W4 Purchase history and ingestion | 9 | NOT_STARTED | G4 Reliable purchase ingestion | NOT_REACHED | — |
+| W3 Retailer simulator and catalogue | 8 | IN_REVIEW | G3 Simulator and catalogue | IN_REVIEW | REQ-DAT-004 seed target not met: 12 canonical products in the development database, 40 required. Everything else in G3 has evidence. Owner decides whether the seed gap blocks acceptance |
+| W4 Purchase history and ingestion | 9 | IN_REVIEW | G4 Reliable purchase ingestion | IN_REVIEW | Import, idempotency, partial-batch reporting, reconciliation, isolation and the history UI have evidence. No demo reset/reseed control; the retailer filter exists in the API but not in the UI |
 | W5 Purchase intelligence and replenishment | 10 | NOT_STARTED | G5 Explainable insights | NOT_REACHED | — |
 | W6 Promotions and savings engine | 10 | NOT_STARTED | G6 Correct offer logic | NOT_REACHED | — |
 | W7 Availability and store inventory | 8 | NOT_STARTED | G7 Honest availability | NOT_REACHED | — |
@@ -40,8 +40,9 @@ approved change request.
 - The CI run is itself a clean checkout on a fresh runner: it restores, builds and
   tests from the commit alone, with no local state. That is stronger evidence than
   a clone in another local folder.
-- **Open:** the product owner has not yet written acceptance of G1. The gate is
-  `PASSED` on technical evidence; `ACCEPTED` needs that statement.
+- **G1 accepted, 13 December 2026.** The product owner wrote "I accept gate G1"
+  after reviewing the run above. Acceptance is the owner's written statement, not
+  a technical test result.
 
 **G2 — evidence, 13 December 2026**
 - Cookie session with ASP.NET Core Identity; HttpOnly, SameSite=Lax, 30-minute sliding expiry.

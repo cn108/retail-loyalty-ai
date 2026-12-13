@@ -43,13 +43,25 @@ Statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `PASSED
 | T3.4 | Connector run history and failure simulation | PASSED | `connector_runs` table, run list endpoint, forced failure via `simulateFailure` |
 | T3.5 | Retailers, stores, canonical products and retailer listings in the database | PASSED | `stores`, `canonical_products`, `retailer_listings`; 24 domain and 4 integration tests |
 | T3.6 | Identifier mapping, match confidence and review state | PASSED | `ProductMatching`: GTIN only, 100 exact, 75 needs review, no name merge |
-| T3.7 | Catalogue search, product detail and retailer comparison | IN_PROGRESS | Read-only catalogue endpoint exists; search, detail and comparison pages not built |
-| T3.8 | Seed synthetic catalogue data | IN_PROGRESS | 9 stores seeded; canonical products created when a catalogue is imported; 40-product target not met |
-| T3.9 | Persistent demo labels and no-affiliation wording | READY | Connector output carries a source label; UI not built |
+| T3.7 | Catalogue search, product detail and retailer comparison | PASSED | API search/filter/sort and product detail (2 integration tests); `/admin/catalogue` and `/admin/catalogue/products/:id` pages; Playwright covers search, empty state, detail and comparison |
+| T3.8 | Seed synthetic catalogue data | IN_PROGRESS | 9 stores seeded; canonical products created when a catalogue is imported (12 in the development database, 15 with all three connectors); 40-product target not met (KI-13) |
+| T3.9 | Persistent demo labels and no-affiliation wording | PASSED | Connector and catalogue screens show "simulated" wording, the source label and its timestamp; the global demo banner stays visible |
+
+## Slice 4 — purchase history and ingestion (W4, in review)
+
+| Task | Objective | Status | Evidence |
+|---|---|---|---|
+| T4.1 | Purchase, purchase line, import batch and source mapping | PASSED | `purchases`, `purchase_items`, `import_batches`, `import_batch_issues`; migration `Slice4Purchases`; 6 domain tests |
+| T4.2 | Deterministic demo import pipeline | PASSED | `POST /api/v1/demo/purchases/import`; fixed twelve-week history, 21 purchases per customer |
+| T4.3 | Idempotency and duplicate detection | PASSED | Stored batch per customer, source and key; unique receipt reference; 2 integration tests |
+| T4.4 | Preserve unresolved product descriptions | PASSED | Unmatched line keeps its text and no canonical id; shown in the UI; tested |
+| T4.5 | Purchase history search, filters, date range, pagination and lines | PASSED | Date and text filters and paging in the UI; retailer filter in the API; reconciliation tested |
+| T4.6 | Source labels and import status in the UI | PASSED | Every row shows the source label and the imported time; the import result reports imported, skipped and rejected counts |
+| T4.7 | Safe reset/reseed restricted to demo environments | NOT_STARTED | KI-16 |
+| T4.8 | Negative tests for malformed, duplicated and partially valid batches | PASSED | Partial batch, bad page, bad page size, cross-customer isolation and a forced duplicate |
 
 ## Backlog (not started)
 
-T3.x retailer connectors and catalogue · T4.x purchases and idempotent import ·
 T5.x insight engine · T6.x promotions and savings · T7.x availability ·
 T8.x assistant · T9.x full journeys · T10.x QA, security, accessibility ·
 T11.x deployment and handover. Each will be broken down when its phase starts.

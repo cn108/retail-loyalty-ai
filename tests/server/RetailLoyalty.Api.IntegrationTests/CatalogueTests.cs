@@ -140,6 +140,151 @@ public sealed class CatalogueTests(AuthApiFactory factory) : IClassFixture<AuthA
         AssertProblem(response, HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task Catalogue_supports_search_match_state_filter_and_sort()
+    {
+        await factory.EnsureDatabaseAsync();
+
+        using var scope = factory.Services.CreateScope();
+        var importer = scope.ServiceProvider.GetRequiredService<ICatalogueImporter>();
+
+        const string rollGtin = "5060000000504";
+        const string soapGtin = "5060000000511";
+
+        await importer.ImportAsync(
+            DemoDataSeeder.LarkspurRetailerId,
+            SnapshotFor(
+                DemoDataSeeder.LarkspurRetailerId,
+                Product(rollGtin, "Demo Search Roll", "Demo Bakery", "400 g"),
+                Product(soapGtin, "Demo Search Soap", "Demo Home", "250 ml")),
+            CancellationToken.None);
+
+        // The same GTIN with a different unit goes to review and is never merged.
+        await importer.ImportAsync(
+            DemoDataSeeder.LarkspurRetailerId,
+            SnapshotFor(
+                DemoDataSeeder.LarkspurRetailerId,
+                Product(rollGtin, "Demo Search Roll", "Demo Bakery", "800 g")),
+            CancellationToken.None);
+
+        using var larkspur = await SignInAsync(factory, DemoDataSeeder.LarkspurAdminEmail);
+        var path = $"/api/v1/admin/retailer/{DemoDataSeeder.LarkspurRetailerId}/catalogue";
+
+        var all = await larkspur.GetFromJsonAsync<CatalogueDto>(path);
+        Assert.NotNull(all);
+        Assert.True(all.Summary.Listings >= 2);
+
+        var searched = await larkspur.GetFromJsonAsync<CatalogueDto>(
+            $"{path}?search=demo%20search%20roll");
+        Assert.NotNull(searched);
+        var hit = Assert.Single(searched.Listings, listing => listing.Gtin == rollGtin);
+        Assert.DoesNotContain(searched.Listings, listing => listing.Gtin == soapGtin);
+
+        // A filter narrows the rows, not the summary counts.
+        Assert.Equal(all.Summary.Listings, searched.Summary.Listings);
+        Assert.Equal(1, searched.Summary.NeedsReview);
+
+        var review = await larkspur.GetFromJsonAsync<CatalogueDto>($"{path}?matchState=NeedsReview");
+        Assert.NotNull(review);
+        Assert.NotEmpty(review.Listings);
+        Assert.All(review.Listings, listing => Assert.Equal("NeedsReview", listing.MatchState));
+        Assert.Contains(review.Listings, listing => listing.Gtin == rollGtin && listing.Unit == "800 g");
+
+        var byPriceResponse = await larkspur.GetAsync($"{path}?sort=price");
+        Assert.True(
+            byPriceResponse.IsSuccessStatusCode,
+            $"sort=price returned {(int)byPriceResponse.StatusCode}: {await byPriceResponse.Content.ReadAsStringAsync()}");
+        var byPrice = await byPriceResponse.Content.ReadFromJsonAsync<CatalogueDto>();
+        Assert.NotNull(byPrice);
+        var prices = byPrice.Listings.Select(listing => listing.Price).ToList();
+        Assert.Equal(prices.OrderBy(price => price).ToList(), prices);
+
+        // A percent sign in the search text is escaped, so it matches nothing here.
+        var escaped = await larkspur.GetFromJsonAsync<CatalogueDto>($"{path}?search=%25");
+        Assert.NotNull(escaped);
+        Assert.Empty(escaped.Listings);
+
+        Assert.Equal("Demo Bakery", hit.Brand);
+        Assert.False(string.IsNullOrWhiteSpace(hit.SourceLabel));
+
+        var badState = await larkspur.GetAsync($"{path}?matchState=Nonsense");
+        Assert.Equal(HttpStatusCode.BadRequest, badState.StatusCode);
+
+        var longSearch = new string('a', 101);
+        var badSearch = await larkspur.GetAsync($"{path}?search={longSearch}");
+        AssertProblem(badSearch, HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Product_detail_compares_retailers_and_hides_another_retailers_product()
+    {
+        await factory.EnsureDatabaseAsync();
+
+        using var scope = factory.Services.CreateScope();
+        var importer = scope.ServiceProvider.GetRequiredService<ICatalogueImporter>();
+        var db = scope.ServiceProvider.GetRequiredService<RetailLoyaltyDbContext>();
+        var clock = new FixedClock(DateTimeOffset.UtcNow);
+
+        await importer.ImportAsync(
+            DemoDataSeeder.NorthgateRetailerId,
+            await new NorthgateConnector(clock).FetchCatalogueAsync(CancellationToken.None),
+            CancellationToken.None);
+        await importer.ImportAsync(
+            DemoDataSeeder.LarkspurRetailerId,
+            await new LarkspurConnector(clock).FetchCatalogueAsync(CancellationToken.None),
+            CancellationToken.None);
+
+        const string northgateOnlyGtin = "5060000000528";
+        await importer.ImportAsync(
+            DemoDataSeeder.NorthgateRetailerId,
+            SnapshotFor(
+                DemoDataSeeder.NorthgateRetailerId,
+                Product(northgateOnlyGtin, "Demo Northgate Only", "Demo Brand", "1 each")),
+            CancellationToken.None);
+
+        using var larkspur = await SignInAsync(factory, DemoDataSeeder.LarkspurAdminEmail);
+        var path = $"/api/v1/admin/retailer/{DemoDataSeeder.LarkspurRetailerId}/catalogue";
+        var catalogue = await larkspur.GetFromJsonAsync<CatalogueDto>(path);
+        Assert.NotNull(catalogue);
+
+        var shared = Assert.Single(catalogue.Listings, listing => listing.Gtin == "5060000000016");
+        var detail = await larkspur.GetFromJsonAsync<ProductDetailDto>(
+            $"{path}/products/{shared.CanonicalProductId}");
+
+        Assert.NotNull(detail);
+        Assert.Equal("5060000000016", detail.Gtin);
+        Assert.Equal(shared.CanonicalName, detail.Name);
+        Assert.Equal(shared.CanonicalProductId, detail.CanonicalProductId);
+
+        // The shared GTIN is listed by two simulated retailers.
+        Assert.Equal(2, detail.Listings.Count);
+        Assert.All(detail.Listings, listing => Assert.True(listing.UnitComparable));
+        Assert.Equal(2, detail.ComparableListings);
+
+        var own = Assert.Single(detail.Listings, listing => listing.IsOwnRetailer);
+        Assert.Equal("Larkspur Local", own.RetailerName);
+        Assert.Equal(own.Unit, detail.Unit);
+
+        var lowest = detail.Listings.Min(listing => listing.Price);
+        var highest = detail.Listings.Max(listing => listing.Price);
+        Assert.Equal(lowest, detail.LowestComparablePrice);
+        Assert.Equal(highest - lowest, detail.PriceDifference);
+        Assert.Equal(
+            detail.Listings.Single(listing => listing.Price == lowest).RetailerName,
+            detail.CheapestRetailerName);
+
+        // A product that only Northgate lists is not visible to Larkspur.
+        var northgateOnlyId = await db.CanonicalProducts
+            .Where(product => product.Gtin == northgateOnlyGtin)
+            .Select(product => product.Id)
+            .SingleAsync();
+        var refused = await larkspur.GetAsync($"{path}/products/{northgateOnlyId}");
+        AssertProblem(refused, HttpStatusCode.NotFound);
+
+        var unknown = await larkspur.GetAsync($"{path}/products/{Guid.NewGuid()}");
+        AssertProblem(unknown, HttpStatusCode.NotFound);
+    }
+
     private static ConnectorProduct Product(string gtin, string name, string brand, string unit) =>
         ConnectorProduct.Create(
             gtin,
@@ -158,5 +303,8 @@ public sealed class CatalogueTests(AuthApiFactory factory) : IClassFixture<AuthA
     }
 
     private static ConnectorCatalogueSnapshot Snapshot(params ConnectorProduct[] items) =>
-        new("fernway-pharmacy-home", DemoDataSeeder.FernwayRetailerId, DateTimeOffset.UtcNow, true, items);
+        SnapshotFor(DemoDataSeeder.FernwayRetailerId, items);
+
+    private static ConnectorCatalogueSnapshot SnapshotFor(Guid retailerId, params ConnectorProduct[] items) =>
+        new("simulated-demo", retailerId, DateTimeOffset.UtcNow, true, items);
 }

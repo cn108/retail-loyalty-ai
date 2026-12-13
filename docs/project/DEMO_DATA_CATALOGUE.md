@@ -1,6 +1,9 @@
 # Demo data catalogue
 
-**State:** planned, not seeded. Nothing in this file exists in a database yet.
+**State:** partly implemented. Retailers, nine stores, five demo accounts and the three
+simulated catalogues exist in the database. The twelve-week purchase history exists after
+the customer presses "Import demo purchases". Promotions, stock and shopping lists are
+still planned.
 
 All data is synthetic and generated for this project. No retailer page is
 scraped and no real customer data is used. Every value will carry a source label
@@ -39,6 +42,26 @@ Fernway `33333333-3333-4333-8333-333333333333` (no admin account yet).
 | A — "Regular weekly shopper" | Repeat purchases with stable intervals, 12+ weeks of history | Shows replenishment, frequent items, relevant offers |
 | B — "Irregular shopper" | Limited history, long gaps | Shows `insufficient history` and no prediction |
 | C (optional) | Brand loyal with a cheaper alternative | Shows value comparison and unit price |
+
+## Purchase history (W4, implemented on demand)
+
+`POST /api/v1/demo/purchases/import` stores a fixed twelve-week history for the
+signed-in customer. It is the same history on every request for that customer and
+that day.
+
+| Retailer | Rhythm | Lines per purchase | Notes |
+|---|---|---:|---|
+| Northgate Market | Every week | 4 | Porridge, milk, coffee, soup |
+| Larkspur Local | Every second week | 4 | Porridge at a higher price, cheddar, eggs, sourdough |
+| Fernway Pharmacy & Home | Every fourth week | 2 | Paracetamol, cotton wool pads |
+
+That gives 21 purchases for a customer. Every third Northgate purchase also has a
+line with no GTIN, "Market stall apples, loose", which stays unresolved and keeps
+its raw text. Each purchase carries the source label "Simulated purchase history
+(demo)" and the import time.
+
+The import uses the idempotency key `demo-history-v1`, and a receipt reference plus
+the customer is unique, so a second import adds nothing.
 
 ## Products
 

@@ -16,9 +16,28 @@ import { BrandHeader } from './brand-header';
             <a
               routerLink="/admin"
               routerLinkActive="border-brand-600 font-medium text-ink-950"
+              [routerLinkActiveOptions]="{ exact: true }"
               class="inline-block border-b-2 border-transparent py-3 text-ink-600"
             >
               Workspace
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/admin/connectors"
+              routerLinkActive="border-brand-600 font-medium text-ink-950"
+              class="inline-block border-b-2 border-transparent py-3 text-ink-600"
+            >
+              Connectors
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/admin/catalogue"
+              routerLinkActive="border-brand-600 font-medium text-ink-950"
+              class="inline-block border-b-2 border-transparent py-3 text-ink-600"
+            >
+              Catalogue
             </a>
           </li>
         </ul>

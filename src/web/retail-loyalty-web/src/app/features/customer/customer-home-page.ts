@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-customer-home-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
   template: `
     <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       @if (auth.user(); as user) {
@@ -45,9 +47,10 @@ import { AuthService } from '../../core/auth/auth.service';
           </article>
         </div>
 
-        <p class="mt-8 max-w-2xl rounded-md border border-status-wait/30 bg-status-wait/10 px-4 py-3 text-sm text-ink-800">
-          No purchase history, prices, offers or stock are shown yet, because that data does not
-          exist in this build. When it exists it will be labelled as simulated.
+        <p class="mt-8 max-w-2xl text-sm text-ink-600">
+          <a routerLink="/app/purchases" class="text-brand-700 underline">Purchase history</a> now
+          shows synthetic receipts with their source and import date. Offers, stock and the
+          assistant are later slices.
         </p>
       }
     </section>

@@ -16,9 +16,19 @@ import { BrandHeader } from './brand-header';
             <a
               routerLink="/app"
               routerLinkActive="border-brand-600 font-medium text-ink-950"
+              [routerLinkActiveOptions]="{ exact: true }"
               class="inline-block border-b-2 border-transparent py-3 text-ink-600"
             >
               Overview
+            </a>
+          </li>
+          <li>
+            <a
+              routerLink="/app/purchases"
+              routerLinkActive="border-brand-600 font-medium text-ink-950"
+              class="inline-block border-b-2 border-transparent py-3 text-ink-600"
+            >
+              Purchases
             </a>
           </li>
         </ul>

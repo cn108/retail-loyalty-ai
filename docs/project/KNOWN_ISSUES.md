@@ -17,4 +17,10 @@
 
 | KI-12 | Medium | Integration tests were resetting and seeding the development database because the connection string was read at startup, before the test configuration applied. | Run `dotnet test` and inspect `retail_loyalty_tests` | Resolved 13 Dec 2026 — lazy read and a guard that refuses any database not named `retail_loyalty_tests` (D-014) |
 
+| KI-13 | Medium | The seed does not reach the 40 canonical products in REQ-DAT-004. Products come from catalogue imports: 12 in the development database, 15 with all three connectors imported | Inspect `canonical_products` | Open — W3 seed gap; the owner decides whether G3 needs more seed data |
+| KI-14 | Low | Catalogue responses send `price` as a number plus a `currency` code, while `API_CONTRACT.md` states that money is an object with `amount` and `currency` | Read `CatalogueListingView` | Open — align the contract or the DTO before G4 |
+
+| KI-15 | Low | A batch that failed cannot be re-run with the same idempotency key; the stored failed batch is returned. A retry needs a new key | Import an invalid batch twice with the same key | Open — documented in D-018 |
+| KI-16 | Low | There is no demo reset or reseed control. Removing imported purchases needs a database command | — | Open — W4 task, needs a demo-environment guard |
+
 No Critical or High defects are open.

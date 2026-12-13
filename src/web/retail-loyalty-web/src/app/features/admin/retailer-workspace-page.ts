@@ -1,5 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 
@@ -13,6 +14,7 @@ interface RetailerWorkspace {
 @Component({
   selector: 'app-retailer-workspace-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink],
   template: `
     <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <p class="text-sm font-medium uppercase tracking-wide text-brand-700">Retailer workspace</p>
@@ -39,8 +41,10 @@ interface RetailerWorkspace {
               </span>
             </p>
             <p class="mt-3 text-sm text-ink-600">
-              No real retailer account is connected. Catalogue, inventory and promotion tools arrive
-              in later slices.
+              No real retailer account is connected. The simulator, catalogue and product comparison
+              are in the
+              <a routerLink="/admin/connectors" class="text-brand-700 underline">connector</a> and
+              <a routerLink="/admin/catalogue" class="text-brand-700 underline">catalogue</a> pages.
             </p>
           </article>
 

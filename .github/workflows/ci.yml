@@ -88,9 +88,14 @@ jobs:
 
       - name: Scan for committed credentials
         run: |
-          if git grep -nE "(password|secret|api[_-]?key)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}['\"]" \
-              -- ':!*.md' ':!.env.example' ':!docker-compose.yml' ':!src/server/RetailLoyalty.Api/appsettings.Development.json'; then
+          matches=$(git grep -nE "(password|secret|api[_-]?key)[[:space:]]*[:=][[:space:]]*['\"][^'\"]{8,}['\"]" \
+              -- ':!*.md' ':!.env.example' ':!docker-compose.yml' ':!src/server/RetailLoyalty.Api/appsettings.Development.json' || true)
+          # The browser and API tests must type the documented demo password.
+          # That one value is a placeholder in README and .env.example, not a secret.
+          unexpected=$(printf '%s\n' "$matches" | grep -vF -e 'Demo!Passw0rd' -e 'Wrong!Password1' || true)
+          if [ -n "$unexpected" ]; then
+            echo "$unexpected"
             echo "Possible committed credential found."
             exit 1
           fi
-          echo "No credential-like values found."
+          echo "No credential-like values found (only the documented demo password)."

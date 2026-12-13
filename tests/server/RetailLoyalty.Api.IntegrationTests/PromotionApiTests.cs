@@ -88,9 +88,25 @@ public sealed class PromotionApiTests(AuthApiFactory factory) : IClassFixture<Au
         Assert.Equal("RealisedDemo", savings.RealisedDemo.Kind);
         Assert.Equal("savings-1.0.0", savings.CalculationVersion);
 
-        Assert.Contains(savings.Potential.Lines, line => line.Amount == 0.20m);
-        Assert.True(savings.Potential.Total >= 0.20m);
+        // Repeated runs leave more than one active porridge offer. The group keeps the
+        // best offer per product, so the same product never appears twice.
+        var best = Assert.Single(
+            savings.Potential.Lines,
+            line => line.ProductName == "Harbour Mill Porridge Oats");
+        Assert.Equal(0.20m, best.Amount);
+        Assert.Equal(0.20m, savings.Potential.Total);
+        Assert.Equal(1, savings.Potential.ItemCount);
         Assert.All(savings.Potential.Lines, line => Assert.True(line.ReferencePrice > line.ComparisonPrice));
+
+        // Porridge is bought at Northgate (2.15) and Larkspur (2.40), so the average
+        // paid price is above today's cheapest listing and the observed group is real.
+        var observed = Assert.Single(
+            savings.Observed.Lines,
+            line => line.ProductName == "Harbour Mill Porridge Oats");
+        Assert.Equal(0.08m, observed.Amount);
+        Assert.Equal(2.2333m, observed.ReferencePrice);
+        Assert.Equal(2.15m, observed.ComparisonPrice);
+        Assert.Contains("Average price you paid", observed.Basis);
 
         foreach (var group in new[] { savings.Potential, savings.Observed, savings.RealisedDemo })
         {

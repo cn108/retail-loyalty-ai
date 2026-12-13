@@ -14,7 +14,7 @@ namespace RetailLoyalty.Infrastructure.Promotions;
 internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOfferReader
 {
     private const string PotentialBasis = "Offer price compared with the retailer's listed price";
-    private const string ObservedBasis = "Cheapest current listing compared with your last paid price";
+    private const string ObservedBasis = "Average price you paid compared with the cheapest current listing";
     private const string RealisedBasis = "Your completed demo purchase compared with the highest current listing";
     private const string ReferenceCurrency = "GBP";
 
@@ -50,13 +50,13 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
             Group(
                 SavingKind.Potential,
                 "Potential savings",
-                "A current eligible offer compared with the retailer's listed price. Not money you have saved.",
+                "The best current eligible offer for each product, compared with the retailer's listed price. Not money you have saved.",
                 snapshot.PotentialLines,
                 snapshot.Currency),
             Group(
                 SavingKind.Observed,
                 "Observed differences",
-                "The cheapest current listing compared with your last paid price. No purchase was made at that price.",
+                "The cheapest current listing compared with the average price you paid. No purchase was made at that price.",
                 snapshot.ObservedLines,
                 snapshot.Currency),
             Group(
@@ -101,12 +101,19 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
             .Select(group =>
             {
                 var last = group.OrderBy(row => row.OccurredAt).Last();
+                var units = group.Sum(row => row.Quantity);
+                var paid = group.Sum(row => row.UnitPrice * row.Quantity);
+                var averagePaid = units == 0
+                    ? 0m
+                    : decimal.Round(paid / units, 4, MidpointRounding.AwayFromZero);
+
                 return new ProductHistory(
                     last.ProductId,
                     last.ProductName,
                     last.Unit,
                     last.Quantity,
                     last.UnitPrice,
+                    averagePaid,
                     last.Currency);
             })
             .ToDictionary(row => row.ProductId);
@@ -141,7 +148,7 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
             .ConfigureAwait(false);
 
         var offers = new List<OfferView>();
-        var potentialLines = new List<SavingLineView>();
+        var potentialCandidates = new List<PotentialCandidate>();
 
         foreach (var promotion in promotions)
         {
@@ -192,13 +199,15 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
 
             if (best.Saving is { } potential)
             {
-                potentialLines.Add(new SavingLineView(
-                    best.History.Name,
-                    potential.ReferencePrice,
-                    potential.ComparisonPrice,
-                    potential.Quantity,
-                    potential.Amount,
-                    potential.Basis));
+                potentialCandidates.Add(new PotentialCandidate(
+                    best.History.ProductId,
+                    new SavingLineView(
+                        best.History.Name,
+                        potential.ReferencePrice,
+                        potential.ComparisonPrice,
+                        potential.Quantity,
+                        potential.Amount,
+                        potential.Basis)));
             }
 
             offers.Add(new OfferView(
@@ -222,6 +231,14 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
                 PotentialBasis));
         }
 
+        // Two offers on one product cannot both be used when they do not stack, so the
+        // potential group keeps the best one per product instead of adding them.
+        var potentialLines = potentialCandidates
+            .GroupBy(candidate => candidate.ProductId)
+            .Select(group => group.MaxBy(candidate => candidate.Line.Amount)!.Line)
+            .OrderByDescending(line => line.Amount)
+            .ToList();
+
         var observedLines = new List<SavingLineView>();
         var realisedLines = new List<SavingLineView>();
 
@@ -238,9 +255,12 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
                 continue;
             }
 
+            // Observed uses the quantity-weighted average price the customer actually
+            // paid, so a receipt at today's cheapest price and an older, dearer
+            // receipt produce a real difference rather than a fixed zero.
             var observed = SavingsCalculator.Calculate(
                 SavingKind.Observed,
-                historyRow.LastUnitPrice,
+                historyRow.AveragePaidUnitPrice,
                 comparable.Min(row => row.Price),
                 quantity: 1,
                 historyRow.Currency,
@@ -326,6 +346,7 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
         string Unit,
         int LastQuantity,
         decimal LastUnitPrice,
+        decimal AveragePaidUnitPrice,
         string Currency);
 
     private sealed record ListingRow(
@@ -343,4 +364,6 @@ internal sealed class OfferReader(RetailLoyaltyDbContext db, IClock clock) : IOf
         PromotionQuote Quote,
         ProductHistory History,
         Saving? Saving);
+
+    private sealed record PotentialCandidate(Guid ProductId, SavingLineView Line);
 }

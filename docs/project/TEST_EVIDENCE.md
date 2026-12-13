@@ -978,7 +978,9 @@ The 7 API tests cover, through the real API and PostgreSQL:
 - Northgate admin creates a draft, activates it, and the customer sees the offer with terms,
   expiry, a 0.20 saving and reason text; the detail route matches the list.
 - The savings response has the three groups, each total equals its lines, and the separation
-  note is present; the potential group contains the 0.20 line.
+  note is present; the potential group contains one porridge line at 0.20 and its total is 0.20,
+  even when earlier runs left more offers on the same product. The observed group has the
+  porridge line: average paid 2.2333 against the cheapest listing 2.15, a 0.08 difference.
 - Edit changes the title and discount, and pause removes the offer from the customer list while
   the detail route reports `Paused` and no saving.
 - A promotion with a future start reads `Scheduled`, is absent from the list and its detail
@@ -1012,6 +1014,20 @@ active offer) and `w6-offers-desktop-1366.png` (potential £0.10, observed £0.0
 ```
 $ curl /openapi/v1.json → 27 paths, including 6 offers and promotions paths
 ```
+
+### Observed group fixed after the first browser run
+
+The first version compared the customer's *last* paid price with the cheapest current listing.
+Every demo product is bought most recently at today's price, so that difference was always zero
+and the box read "£0.00 across 0 products". The measure now uses the quantity-weighted average
+price the customer paid, which is a real difference in stored data: 18 porridge purchases at
+2.15 (Northgate) and 2.40 (Larkspur) average 2.2333, so the observed difference against the
+2.15 listing is 0.08. The card states this basis in words, and the line shows both prices.
+
+The browser runs also left three identical 0.10 offers on the porridge, and the potential group
+added them to 0.30. Two offers that do not stack cannot both be used, so the group now keeps
+the best offer per product: one porridge line at 0.10 and a total of 0.10. The API test asserts
+that the product appears once and the total equals that single line.
 
 ### Not done
 

@@ -47,7 +47,7 @@
 | POST | `/api/v1/insights/{canonicalProductId}/dismiss` | Customer | Hides the suggestion for a product the caller has bought. Returns `204`. A product not in the caller's history returns `404` |
 | DELETE | `/api/v1/insights/{canonicalProductId}/dismiss` | Customer | Brings a hidden suggestion back. Returns `204` |
 | GET | `/api/v1/offers` | Customer | Eligible simulated offers for products the caller bought: terms, expiry, listed price, offer price and potential saving |
-| GET | `/api/v1/offers/savings` | Customer | The three savings measures as separate groups: potential, observed and realised demo, each with its lines and basis. No combined total |
+| GET | `/api/v1/offers/savings` | Customer | The three savings measures as separate groups: potential (best offer per product), observed (average paid price against the cheapest listing) and realised demo, each with its lines and basis. No combined total |
 | GET | `/api/v1/offers/{promotionId}` | Customer | One offer with every eligibility reason. A promotion that covers none of the caller's purchases returns `404` |
 | GET | `/api/v1/admin/retailer/{retailerId}/promotions` | Retailer admin | Own tenant only: promotions with their effective status and counts by state |
 | GET | `/api/v1/admin/retailer/{retailerId}/promotions/{promotionId}` | Retailer admin | One promotion in the caller's tenant; another tenant returns `403` |

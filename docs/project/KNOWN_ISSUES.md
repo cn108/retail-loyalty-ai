@@ -23,4 +23,7 @@
 | KI-15 | Low | A batch that failed cannot be re-run with the same idempotency key; the stored failed batch is returned. A retry needs a new key | Import an invalid batch twice with the same key | Open — documented in D-018 |
 | KI-16 | Low | There is no demo reset or reseed control. Removing imported purchases needs a database command | — | Open — W4 task, needs a demo-environment guard |
 
+| KI-17 | Low | A customer can hide a suggestion but cannot correct a predicted quantity or date. The W5 task board keeps T5.9 open | — | Open — correction belongs to W9 |
+| KI-18 | Low | The analysis window is fixed at the default 120 days. `ReplenishmentSettings.Create` accepts 90–180, but no configuration or request value selects it yet | Inspect `ReplenishmentSettings` | Open — W9 |
+
 No Critical or High defects are open.

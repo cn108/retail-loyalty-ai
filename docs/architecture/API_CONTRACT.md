@@ -16,7 +16,7 @@
 | Auth | Cookie session for the browser (W2); bearer tokens later for mobile |
 | CORS | Only configured origins, with credentials |
 
-## Implemented endpoints (slice 2 and W3)
+## Implemented endpoints (slice 2 to W5)
 
 | Method | Route | Access | Purpose |
 |---|---|---|---|
@@ -41,14 +41,19 @@
 | GET | `/api/v1/admin/retailer/{retailerId}/catalogue/products/{canonicalProductId}` | Retailer admin | One product with its identity and every simulated retailer listing for it, plus the lowest comparable price and the difference. A product outside the caller's catalogue returns `404` |
 | GET | `/api/v1/purchases` | Customer | The caller's own purchases, newest first, with lines, source label and imported date. Optional `from`, `to`, `retailerId`, `search`, `page`, `pageSize` (maximum 50). `totalCount` and `totalSpend` cover the whole filter |
 | POST | `/api/v1/demo/purchases/import` | Customer | Imports the fixed twelve-week synthetic history for the caller. Body `{ "idempotencyKey": "..." }`; the same key returns the stored batch and adds nothing |
+| GET | `/api/v1/insights/summary` | Customer | Counts of products with history, repeat purchases, due, overdue, insufficient history and hidden suggestions, plus the three nearest suggestions |
+| GET | `/api/v1/insights/repeat-purchases` | Customer | Observed frequency per product: purchase count, gaps, median gap, typical quantity, spend and last purchase inside the window |
+| GET | `/api/v1/insights/replenishment` | Customer | One prediction per product with status, confidence, predicted window, reason codes, calculation version and the dismissed flag. Too little history returns `InsufficientHistory` and null dates |
+| POST | `/api/v1/insights/{canonicalProductId}/dismiss` | Customer | Hides the suggestion for a product the caller has bought. Returns `204`. A product not in the caller's history returns `404` |
+| DELETE | `/api/v1/insights/{canonicalProductId}/dismiss` | Customer | Brings a hidden suggestion back. Returns `204` |
 
 Refusal responses are `application/problem+json` and carry `X-Correlation-ID`.
 The API answers 401 for an anonymous protected call and 403 for a role or tenant
 refusal, because the identity cookie handler is configured not to redirect.
 
 Responses observed on 13 December 2026: `/health/live` → `200`,
-`/health/ready` → `200 Healthy`, `/openapi/v1.json` → `200` with 17 business and
-profile paths. ASP.NET Core does not describe `MapHealthChecks` endpoints, so the
+`/health/ready` → `200 Healthy`, `/openapi/v1.json` → `200` with 21 business and
+profile paths (5 operations in the insights group). ASP.NET Core does not describe `MapHealthChecks` endpoints, so the
 health routes are documented here instead.
 
 A connector refresh that the demo control forces to fail returns `200` with state
@@ -66,7 +71,7 @@ Connector enums use names in JSON (`"RefreshRequired"`, `"Succeeded"`), not numb
 | Retailers | `GET /api/v1/retailers`, `GET /api/v1/retailer-connections`, `POST .../{id}/connect-demo`, `POST .../disconnect` | Customer |
 | Catalogue | `GET /api/v1/products`, `/products/{id}`, `/products/{id}/listings` | Customer/admin |
 | Purchases | `GET /api/v1/purchases`, `/purchases/{id}`, `POST /api/v1/demo/imports` | Customer (import restricted) |
-| Insights | `GET /api/v1/insights/summary`, `/repeat-purchases`, `/replenishment` | Customer |
+| Insights | Implemented: `GET /api/v1/insights/summary`, `/repeat-purchases`, `/replenishment`, `POST` and `DELETE /api/v1/insights/{id}/dismiss` | Customer |
 | Offers | `GET /api/v1/offers`, `/offers/{id}`, `/offers/{id}/eligibility` | Customer |
 | Availability | `GET /api/v1/products/{id}/availability?storeId=` | Customer |
 | Shopping lists | `GET/POST /api/v1/shopping-lists`, item CRUD | Customer |

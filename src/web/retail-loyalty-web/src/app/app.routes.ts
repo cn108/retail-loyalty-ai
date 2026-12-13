@@ -39,6 +39,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/customer/purchases-page').then((module) => module.PurchasesPage),
       },
+      {
+        path: 'insights',
+        title: 'Repeat purchases | Retail Loyalty Intelligence Platform',
+        loadComponent: () =>
+          import('./features/customer/insights-page').then((module) => module.InsightsPage),
+      },
     ],
   },
   {

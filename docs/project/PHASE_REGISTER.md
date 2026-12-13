@@ -8,9 +8,9 @@ approved change request.
 | W0 Discovery and requirements | 5 | ACCEPTED | G0 Product baseline approved | ACCEPTED | None |
 | W1 Architecture and repository foundation | 7 | ACCEPTED | G1 Reproducible foundation | ACCEPTED | None |
 | W2 Identity, profile and web shell | 8 | ACCEPTED | G2 Secure application shell | ACCEPTED | None (G1 still `BLOCKED`) |
-| W3 Retailer simulator and catalogue | 8 | IN_REVIEW | G3 Simulator and catalogue | IN_REVIEW | REQ-DAT-004 seed target not met: 12 canonical products in the development database, 40 required. Everything else in G3 has evidence. Owner decides whether the seed gap blocks acceptance |
-| W4 Purchase history and ingestion | 9 | IN_REVIEW | G4 Reliable purchase ingestion | IN_REVIEW | Import, idempotency, partial-batch reporting, reconciliation, isolation and the history UI have evidence. No demo reset/reseed control; the retailer filter exists in the API but not in the UI |
-| W5 Purchase intelligence and replenishment | 10 | NOT_STARTED | G5 Explainable insights | NOT_REACHED | — |
+| W3 Retailer simulator and catalogue | 8 | ACCEPTED | G3 Simulator and catalogue | ACCEPTED | None. The owner accepted on 13 December 2026 with REQ-DAT-004 at 12 canonical products; the 40-product target is carried as KI-13 into W9 |
+| W4 Purchase history and ingestion | 9 | ACCEPTED | G4 Reliable purchase ingestion | ACCEPTED | None. The owner accepted on 13 December 2026. The demo reset/reseed control (T4.7, KI-16) moves to W11 and the retailer filter in the page is a W9 UI follow-up |
+| W5 Purchase intelligence and replenishment | 10 | IN_REVIEW | G5 Explainable insights | IN_REVIEW | Engine, API, page, dismissal and tests have evidence. Customer correction of a predicted date is not built (T5.9, KI-17). Owner acceptance pending |
 | W6 Promotions and savings engine | 10 | NOT_STARTED | G6 Correct offer logic | NOT_REACHED | — |
 | W7 Availability and store inventory | 8 | NOT_STARTED | G7 Honest availability | NOT_REACHED | — |
 | W8 AI shopping assistant | 9 | NOT_STARTED | G8 Grounded assistant | NOT_REACHED | — |
@@ -71,6 +71,42 @@ approved change request.
   thread after reviewing the evidence above. Acceptance is the owner's written statement, not a
   technical test result. G1 was `BLOCKED` here (no commit, no remote, CI never
   run); it moved to `PASSED` on 13 December 2026 after the push and the green run.
+
+**G5 — evidence, 13 December 2026**
+- Deterministic calculator with a fixed window, median gap, median deviation, confidence bands
+  and reason codes; calculation version `replenishment-1.0.0` returned with every result.
+- 12 domain tests use fixed datasets with hand-written expected values: weekly, uneven, monthly,
+  two purchases, old purchases, two lines on one receipt, two trips in one day, overdue, long
+  gap, repeatability and the settings limits.
+- Sparse data returns `InsufficientHistory` with null dates and the `TooFewPurchases` reason.
+- Every prediction carries confidence, the predicted window, the sample size and reason codes.
+- The customer hides a suggestion and restores it; the history is unchanged.
+- No AI provider is involved in any calculation or explanation.
+- 4 API integration tests and 1 browser test; the page values match the API.
+- Migration `Slice5Insights` applied; build 0 warnings; 140 server tests and 12 browser tests pass.
+- Not built: customer correction of a predicted date (T5.9, KI-17).
+- Screenshot: `docs/qa/screenshots/w5-insights-desktop-1366.png`.
+
+**G3 — ACCEPTED, 13 December 2026**
+- Evidence: three deterministic simulated connectors, connection lifecycle and run history,
+  stores and canonical products with GTIN-first matching, catalogue search with filter and
+  sort, product detail with cross-retailer comparison, 29 API integration tests and the
+  catalogue and connector browser tests. Recorded in `TEST_EVIDENCE.md` (W3 sections).
+- Known gap at acceptance: REQ-DAT-004 asks for 40 canonical products and the development
+  database has 12 (15 with all three connectors). The owner accepted the gate with this gap
+  open; it is recorded as KI-13 and is carried into W9.
+- CI run 49161393042 passed on the committed W3 and W4 code.
+- **G3 accepted, 13 December 2026.** The product owner wrote "I accept gate G3".
+
+**G4 — ACCEPTED, 13 December 2026**
+- Evidence: purchase aggregate with a reconciled total, idempotent import batches, rejected
+  rows with line numbers, unresolved receipt lines kept with their text, the purchase list
+  with filters, paging and the source label, 6 domain tests and 5 integration tests, plus the
+  purchase browser tests. Recorded in `TEST_EVIDENCE.md` (W4 section).
+- Known gaps at acceptance: no demo reset/reseed control (KI-16, T4.7) and no retailer filter
+  control in the page. Neither blocks the ingestion behaviour the gate covers.
+- CI run 49161393042 passed on the committed W3 and W4 code.
+- **G4 accepted, 13 December 2026.** The product owner wrote "I accept gate G4".
 
 **G0 — ACCEPTED, 13 December 2026**
 - Charter, personas, journeys, requirement IDs, disclosures, risks and decisions exist.

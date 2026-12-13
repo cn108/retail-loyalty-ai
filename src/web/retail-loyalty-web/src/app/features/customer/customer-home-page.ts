@@ -14,8 +14,9 @@ import { AuthService } from '../../core/auth/auth.service';
           Hello, {{ user.displayName }}
         </h1>
         <p class="mt-3 max-w-2xl text-ink-600">
-          Your demo session is active. Purchase history, offers and the assistant arrive in later
-          slices; nothing on this page is a real retailer record.
+          Your demo session is active. Purchase history and repeat-purchase insights are ready;
+          offers, stock and the assistant arrive in later slices. Nothing on this page is a real
+          retailer record.
         </p>
 
         <div class="mt-8 grid gap-4 sm:grid-cols-2">
@@ -48,9 +49,10 @@ import { AuthService } from '../../core/auth/auth.service';
         </div>
 
         <p class="mt-8 max-w-2xl text-sm text-ink-600">
-          <a routerLink="/app/purchases" class="text-brand-700 underline">Purchase history</a> now
-          shows synthetic receipts with their source and import date. Offers, stock and the
-          assistant are later slices.
+          <a routerLink="/app/purchases" class="text-brand-700 underline">Purchase history</a> shows
+          synthetic receipts with their source and import date.
+          <a routerLink="/app/insights" class="text-brand-700 underline">Insights</a> shows what you
+          buy again, with confidence and the reason for each predicted window.
         </p>
       }
     </section>

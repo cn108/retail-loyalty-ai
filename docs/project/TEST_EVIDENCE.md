@@ -823,5 +823,93 @@ Secret scan            -> success
 https://github.com/cn108/retail-loyalty-ai/actions/runs/49161393042
 
 This supersedes the G1 run for the current head: the earlier run covered slices 1 to 3
-only. The run does not change the gate states. G3 and G4 still wait for the owner's
-written acceptance.
+only. The run does not change the gate states. The owner accepted G3 and G4 in writing on
+13 December 2026.
+
+## 13 December 2026 — W5: purchase patterns and replenishment
+
+Scope: repeat-purchase frequency, median gap, confidence, a predicted window with reason
+codes, insufficient history, and customer dismissal.
+
+### Migration
+
+```
+$ dotnet ef migrations add Slice5Insights ...
+Done.
+$ dotnet ef database update ...
+Applying migration '20261213205922_Slice5Insights'.
+Done.
+```
+
+Creates `insight_dismissals`, one row per customer and canonical product.
+
+### Build and tests
+
+```
+$ dotnet build RetailLoyalty.sln
+Build succeeded. 0 Warning(s) 0 Error(s)
+
+$ dotnet test RetailLoyalty.sln
+Passed! - Failed: 0, Passed: 92, Total: 92 - RetailLoyalty.Domain.Tests
+Passed! - Failed: 0, Passed: 12, Total: 12 - RetailLoyalty.Infrastructure.Tests
+Passed! - Failed: 0, Passed: 3,  Total: 3  - RetailLoyalty.Architecture.Tests
+Passed! - Failed: 0, Passed: 33, Total: 33 - RetailLoyalty.Api.IntegrationTests
+```
+
+140 tests pass. The 12 domain tests use fixed datasets with hand-written expectations:
+
+- Six weekly purchases: median 7 days, deviation 0, High confidence, window 10 to 14
+  November around a 12 November prediction, reasons `MinimumPurchasesMet`,
+  `MinimumIntervalsMet` and `DueNow`.
+- Gaps of 5, 20, 5 and 20 days: median 12.5 rounds to 13, deviation 8, Low confidence and
+  the `IrregularIntervals` reason.
+- Three monthly purchases: two gaps, Low confidence, no fabricated precision.
+- Two purchases: `InsufficientHistory`, null dates, `TooFewPurchases`.
+- A purchase 200 days old is outside the window: count 2 and `OutsideWindow`.
+- Two lines of one product on one receipt count as one purchase; two trips on one day count
+  once.
+- A last purchase 90 days ago with a weekly rhythm is `Overdue`.
+- Gaps of 7, 7, 40 and 7 days add `LongGap`.
+- The same input twice gives the same median, window, status, confidence and reasons.
+- The window accepts 90 and 180 days and rejects 89 and 181.
+
+The 4 integration tests cover, through the real API and PostgreSQL:
+
+- A fresh customer's demo import gives 12 weekly milk purchases (median 7, High confidence,
+  window dates, reason text) and 18 porridge purchases across two retailers as one product.
+- A product bought once returns `InsufficientHistory`, `Insufficient` confidence and null dates.
+- Dismiss returns `204`, is idempotent, removes the item from `nextUp`, shows `Dismissed:
+true`, and restore returns the count to 0.
+- A retailer admin gets `403`; a product outside the customer's history gets `404`; a dismiss
+  without the anti-forgery token gets `400`.
+
+### Web build and browser suite
+
+```
+$ npm run build
+Application bundle generation complete.
+
+$ npm run test:e2e
+12 passed (16.8s)
+```
+
+The new browser check imports the demo history, opens `/app/insights`, sees the milk card
+with "High confidence" and "Usually every 7 days", hides the suggestion, reads the hidden
+section and restores it.
+
+Screenshot: `docs/qa/screenshots/w5-insights-desktop-1366.png` (7 products, 7 repeat
+purchases, reason lists, calculation version and timestamp).
+
+### API
+
+```
+$ curl /openapi/v1.json → 21 paths, including the 5 insight operations
+```
+
+### Not done
+
+- No customer correction of a predicted quantity or date (T5.9, KI-17).
+- The 120-day window is not configurable from settings or a request (KI-18).
+- The demo history has no product with fewer than three purchases, so the "not enough
+  history" section is empty in the browser. The rule is covered by a domain test and an
+  API test.

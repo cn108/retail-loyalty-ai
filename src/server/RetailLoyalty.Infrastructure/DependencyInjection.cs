@@ -8,6 +8,7 @@ using RetailLoyalty.Infrastructure.Catalogue;
 using RetailLoyalty.Infrastructure.Connectors;
 using RetailLoyalty.Infrastructure.Connectors.Simulated;
 using RetailLoyalty.Infrastructure.Customers;
+using RetailLoyalty.Infrastructure.Insights;
 using RetailLoyalty.Infrastructure.Persistence;
 using RetailLoyalty.Infrastructure.Persistence.Identity;
 using RetailLoyalty.Infrastructure.Purchases;
@@ -76,6 +77,20 @@ public static class DependencyInjection
         services.AddScoped<IPurchaseImporter, PurchaseImporter>();
         services.AddScoped<IPurchaseReader, PurchaseReader>();
         services.AddSingleton<ISimulatedPurchaseSource, SimulatedPurchaseHistorySource>();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the repeat-purchase reader and the store for dismissed suggestions.
+    /// Both calculate from stored purchases; neither calls an AI provider.
+    /// </summary>
+    public static IServiceCollection AddInsights(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<IInsightReader, InsightReader>();
+        services.AddScoped<IInsightDismissalStore, InsightDismissalStore>();
 
         return services;
     }

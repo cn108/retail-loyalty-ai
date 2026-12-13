@@ -12,6 +12,7 @@ using RetailLoyalty.Application.Abstractions;
 using RetailLoyalty.Application.Catalogue;
 using RetailLoyalty.Application.Connectors;
 using RetailLoyalty.Application.Customers;
+using RetailLoyalty.Application.Insights;
 using RetailLoyalty.Application.Purchases;
 using RetailLoyalty.Application.Retailers;
 using RetailLoyalty.Domain.Identity;
@@ -46,6 +47,11 @@ builder.Services.AddScoped<GetRetailerCatalogueQuery>();
 builder.Services.AddScoped<GetProductDetailQuery>();
 builder.Services.AddScoped<GetPurchasesQuery>();
 builder.Services.AddScoped<ImportDemoPurchasesCommand>();
+builder.Services.AddScoped<GetInsightsSummaryQuery>();
+builder.Services.AddScoped<GetRepeatPurchasesQuery>();
+builder.Services.AddScoped<GetReplenishmentQuery>();
+builder.Services.AddScoped<DismissInsightCommand>();
+builder.Services.AddScoped<RestoreInsightCommand>();
 
 // Enums travel as names, so a client reads "RefreshRequired" and not 3.
 builder.Services.ConfigureHttpJsonOptions(options =>
@@ -55,6 +61,7 @@ builder.Services.AddPersistence();
 builder.Services.AddSimulatedRetailerConnectors();
 builder.Services.AddCatalogue();
 builder.Services.AddPurchases();
+builder.Services.AddInsights();
 var identityBuilder = builder.Services.AddIdentityAndStores();
 identityBuilder.AddSignInManager().AddDefaultTokenProviders();
 
@@ -192,6 +199,7 @@ app.MapAccountEndpoints();
 app.MapConnectorEndpoints();
 app.MapCatalogueEndpoints();
 app.MapPurchaseEndpoints();
+app.MapInsightEndpoints();
 
 app.MapGet("/", () => Results.Ok(new
 {

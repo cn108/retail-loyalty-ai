@@ -16,7 +16,7 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213201302_Slice4Purchases";
+    public override string LastMigrationId => "20261213205922_Slice5Insights";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -448,6 +448,31 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("customer_profiles");
             });
 
+        modelBuilder.Entity("RetailLoyalty.Domain.Insights.InsightDismissal", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CanonicalProductId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("CustomerId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("DismissedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CanonicalProductId");
+
+                b.HasIndex("CustomerId", "CanonicalProductId")
+                    .IsUnique();
+
+                b.ToTable("insight_dismissals");
+            });
+
         modelBuilder.Entity("RetailLoyalty.Domain.Purchases.ImportBatch", b =>
             {
                 b.Property<Guid>("Id")
@@ -819,6 +844,15 @@ partial class RetailLoyaltyDbContextModelSnapshot : ModelSnapshot
                     .WithOne()
                     .HasForeignKey("RetailLoyalty.Domain.Customers.CustomerProfile", "UserId")
                     .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("RetailLoyalty.Domain.Insights.InsightDismissal", b =>
+            {
+                b.HasOne("RetailLoyalty.Domain.Catalogue.CanonicalProduct", null)
+                    .WithMany()
+                    .HasForeignKey("CanonicalProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
 

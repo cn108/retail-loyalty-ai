@@ -60,8 +60,22 @@ Statuses: `NOT_STARTED`, `READY`, `IN_PROGRESS`, `BLOCKED`, `IN_REVIEW`, `PASSED
 | T4.7 | Safe reset/reseed restricted to demo environments | NOT_STARTED | KI-16 |
 | T4.8 | Negative tests for malformed, duplicated and partially valid batches | PASSED | Partial batch, bad page, bad page size, cross-customer isolation and a forced duplicate |
 
+## Slice 5 — purchase intelligence and replenishment (W5, in review)
+
+| Task | Objective | Status | Evidence |
+|---|---|---|---|
+| T5.1 | Repeat-purchase frequency per canonical product, across retailers | PASSED | `InsightReader` groups by canonical product; `InsightTests` sees 18 porridge purchases across Northgate and Larkspur |
+| T5.2 | Median inter-purchase gap and median deviation | PASSED | `ReplenishmentCalculator`; `ReplenishmentCalculatorTests` hand-checked values |
+| T5.3 | Sufficiency rules and confidence bands | PASSED | 3 purchase days and 2 gaps required; High, Medium and Low bands; settings limited to 90–180 days |
+| T5.4 | Missing, uneven, old, same-day, multi-line and overdue data handled | PASSED | 12 domain tests including duplicates, an old purchase and an overdue window |
+| T5.5 | Customer dismissal and restore of a suggestion | PASSED | `insight_dismissals` table; `POST` and `DELETE /api/v1/insights/{id}/dismiss`; integration and browser tests |
+| T5.6 | Insight API and customer page | PASSED | 3 GET routes, `/app/insights`, navigation link; `e2e/insights.spec.ts` |
+| T5.7 | Calculation version and explanation reason codes | PASSED | `replenishment-1.0.0`; 10 reason codes with plain sentences from `InsightReasonText` |
+| T5.8 | Unit tests with fixed datasets and edge cases | PASSED | `ReplenishmentCalculatorTests`; 92 domain tests in total |
+| T5.9 | Customer correction of a predicted quantity or date | NOT_STARTED | KI-17 |
+
 ## Backlog (not started)
 
-T5.x insight engine · T6.x promotions and savings · T7.x availability ·
+T6.x promotions and savings · T7.x availability ·
 T8.x assistant · T9.x full journeys · T10.x QA, security, accessibility ·
 T11.x deployment and handover. Each will be broken down when its phase starts.

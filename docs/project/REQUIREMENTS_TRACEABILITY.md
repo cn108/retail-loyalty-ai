@@ -32,7 +32,7 @@ Priority: Must / Should / Could (MVP) or Later.
 | REQ-CUS-002 | Simulated retailer connections with connect/disconnect, no credentials requested | Must | W3 | IN_PROGRESS — the lifecycle (connect, disconnect, refresh, forced failure) works for the retailer admin and asks for no credentials (T3.3, T3.4); the customer has no connect or disconnect control yet |
 | REQ-CUS-003 | Purchase history list and detail with source and import date | Must | W4 | PASSED — `/app/purchases` list with date and text filters, paging, receipt lines, source label and imported time (T4.5, T4.6); every purchase shows its lines in the list, there is no separate detail route |
 | REQ-CUS-004 | Product catalogue, product detail, retailer listing comparison | Must | W3 | PASSED — `/admin/catalogue` with search, match filter and sort; product detail with every simulated retailer listing, lowest comparable price and unit-safe comparison (T3.7); 2 integration tests and Playwright coverage |
-| REQ-CUS-005 | Repeat purchases and estimated replenishment with confidence and explanation | Must | W5 | NOT_STARTED |
+| REQ-CUS-005 | Repeat purchases and estimated replenishment with confidence and explanation | Must | W5 | PASSED — `/app/insights` shows repeat count, median gap, typical quantity, predicted window, confidence and plain reason codes; the customer hides and restores a suggestion; 12 domain tests and 4 integration tests |
 | REQ-CUS-006 | Eligible offers with terms and expiry | Must | W6 | NOT_STARTED |
 | REQ-CUS-007 | Savings shown as potential, observed or realised-demo, never combined | Must | W6 | NOT_STARTED |
 | REQ-CUS-008 | Store availability with status, store and observation time; stale means unknown | Must | W7 | NOT_STARTED |
@@ -73,8 +73,8 @@ Priority: Must / Should / Could (MVP) or Later.
 
 | ID | Requirement | Priority | Phase | Status |
 |---|---|---|---|---|
-| REQ-INS-001 | Median interval, sufficiency rules (3 purchases, 2 intervals), confidence, reason codes | Must | W5 | NOT_STARTED |
-| REQ-INS-002 | Insufficient history shown instead of a prediction | Must | W5 | NOT_STARTED |
+| REQ-INS-001 | Median interval, sufficiency rules (3 purchases, 2 intervals), confidence, reason codes | Must | W5 | PASSED — `ReplenishmentCalculator` with a 120-day window (90–180 allowed), median gap, median deviation, confidence bands and reason codes; version `replenishment-1.0.0` (D-019) |
+| REQ-INS-002 | Insufficient history shown instead of a prediction | Must | W5 | PASSED — a product with fewer than three purchase days returns `InsufficientHistory` with null dates and the `TooFewPurchases` reason; proven by a domain test and an API test |
 | REQ-OFF-001 | Server-side deterministic eligibility; expired or paused offers never shown as active | Must | W6 | NOT_STARTED |
 | REQ-OFF-002 | No negative price, no duplicate discount, documented rounding | Must | W6 | NOT_STARTED |
 | REQ-AVL-001 | Status derived from observations and freshness rules; stale shows last updated | Must | W7 | NOT_STARTED |
@@ -122,6 +122,9 @@ Priority: Must / Should / Could (MVP) or Later.
 | REQ-DAT-002 | `PurchaseImportTests` same key and new key with an existing receipt reference |
 | REQ-DAT-003 | `PurchaseImportTests` unresolved line keeps its text and no canonical id |
 | REQ-CAT-001 | `ProductMatchingTests`; `CatalogueTests` match state, confidence and review badge |
+| REQ-CUS-005 | `ReplenishmentCalculatorTests`; `InsightTests`; `/app/insights`; `e2e/insights.spec.ts` |
+| REQ-INS-001 | `ReplenishmentCalculatorTests` (12 fixed datasets); `InsightTests` confidence and reason checks |
+| REQ-INS-002 | `Two_purchases_are_not_enough_for_a_prediction`; `A_product_bought_once_reports_insufficient_history_and_no_dates` |
 
 Commands, counts and screenshots: `TEST_EVIDENCE.md`.
 

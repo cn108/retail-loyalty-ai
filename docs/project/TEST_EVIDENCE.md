@@ -801,3 +801,27 @@ minute (D-017); the default stays 30 and the rate-limit test keeps its own small
 - The retailer filter exists in the API but not in the page.
 - A failed batch cannot be re-run with the same idempotency key (KI-15).
 - No store-level availability yet (W7).
+
+## 13 December 2026 — CI on the committed W3 and W4 work
+
+Scope: the same build, tests and secret scan on a fresh GitHub runner, from commit
+`dfa38e4` alone, with no local state.
+
+```
+$ git push origin main
+   c1f7e5c..dfa38e4  main -> main
+```
+
+GitHub Actions run 49161393042 (`ci`) completed with conclusion `success`:
+
+```
+Server build and tests -> success
+Web build and tests    -> success
+Secret scan            -> success
+```
+
+https://github.com/cn108/retail-loyalty-ai/actions/runs/49161393042
+
+This supersedes the G1 run for the current head: the earlier run covered slices 1 to 3
+only. The run does not change the gate states. G3 and G4 still wait for the owner's
+written acceptance.

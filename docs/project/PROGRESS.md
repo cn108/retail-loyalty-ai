@@ -62,6 +62,8 @@ The percentage is gate-weighted, not based on files or lines of code.
   Run 49154404536 (commit `5da062d`) passed all three jobs: server build and 111
   tests against a PostgreSQL 18 service container, web production build and vitest,
   and the secret scan.
+  Run 49161393042 (commit `dfa38e4`) passed the same three jobs on the committed W3 and
+  W4 work: https://github.com/cn108/retail-loyalty-ai/actions/runs/49161393042
 
 ## Not built yet
 
